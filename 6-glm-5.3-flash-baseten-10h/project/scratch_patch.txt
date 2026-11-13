@@ -1,0 +1,9 @@
+def _integrate(lam_nodes):
+    """Integrate the intensity on each inter-event interval.
+
+    ``lam_nodes`` is the (n_intervals, quad_n) array of intensity values at
+    Gauss-Legendre nodes scaled to (0, 1) on each interval, and ``w`` holds the
+    standard weights on (-1, 1). The change of variables from (-1, 1) to
+    (0, 1) scales the weights by 1/2, which is folded in here.
+    """
+    return float(np.sum(dt[:, None] * lam_nodes * w[None, :] * 0.5))

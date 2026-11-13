@@ -1,0 +1,28 @@
+[project]
+name = "arrestdamp"
+version = "0.1.0"
+description = "Arrests as a dampening term in self-exciting point process models of crime"
+readme = "README.md"
+authors = [
+    { name = "apwheele", email = "apwheele@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "matplotlib>=3.11",
+    "numpy>=2.5",
+    "pandas>=3.0",
+    "scipy>=1.18",
+    "tabulate>=0.10",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1",
+]

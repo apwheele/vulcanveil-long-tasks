@@ -1,0 +1,22 @@
+{
+  "model": "DeepSeek V4.1 Flash (Baseten)",
+  "saved": "2026-11-12T00:36:53.105Z",
+  "minutes": 60,
+  "requests": 52,
+  "endedBy": "still running when saved",
+  "checklist": [],
+  "spend": "This chat: $1.3324 · web search turns $0.2745 (6 searches, 2 page fetches)",
+  "reminders": 0,
+  "cutOffCalls": 0,
+  "cutOffAnswers": 0,
+  "searches": 6,
+  "pythonRuns": 36,
+  "ranOutOfRounds": 0,
+  "files": [
+    "pyproject.toml (563 bytes)",
+    "src\\arrestdamp\\model.py (27167 bytes)",
+    "src\\arrestdamp\\plots.py (4447 bytes)",
+    "src\\arrestdamp\\sim.py (8245 bytes)",
+    "src\\arrestdamp\\__init__.py (628 bytes)"
+  ]
+}

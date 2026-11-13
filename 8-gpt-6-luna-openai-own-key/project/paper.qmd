@@ -1,0 +1,269 @@
+---
+title: "Arrests as a dampening process in spatiotemporal crime models"
+author: "Andrew P. Wheeler"
+abstract: |
+  I propose an arrest-linked post-event dampening term for a spatial-temporal
+  self-exciting crime model. Arrest exposure begins only after a linked arrest
+  and enters on the log-intensity scale, keeping predicted intensity positive.
+  A reproducible synthetic demonstration illustrates event linkage and
+  estimation for shootings and vehicle break-ins. The results are not estimates
+  of a real-world arrest effect.
+bibliography: references.bib
+link-citations: true
+format:
+  pdf:
+    documentclass: article
+    geometry: margin=1in
+    number-sections: true
+  html:
+    toc: true
+    number-sections: true
+  gfm:
+    wrap: none
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+# Introduction
+
+Self-exciting point-process models represent a local increase in crime risk
+following an event. A shooting may be followed by retaliatory violence; a
+vehicle break-in may be followed by further thefts from vehicles if an offender
+continues offending. The usual model lets prior events raise later risk. I add
+a second history process: after an arrest linked to an earlier case occurs,
+subsequent risk may fall.
+
+This builds on crime Hawkes models developed by Mohler and colleagues and
+spatial-covariate extensions by Reinhart and Greenhouse
+[@mohler2011self; @reinhart2018]. It is related to Wheeler, Riddell, and
+Haberman's near-repeat analysis of arrests in Dallas, including shootings and
+thefts from motor vehicles [@wheeler2021breaking]. The proposal here represents
+an arrest as a dated event in the spatiotemporal history. It does not assume
+arrests are randomly assigned or establish a causal effect.
+
+The data requirement is more than an arrest flag. Each incident needs a stable
+case identifier, offense date and location, and, when an arrest is recorded,
+the linked arrest date. The sections below give a model, a synthetic
+illustration, and leads for finding such data. All simulated records are
+artificial.
+
+# Model
+
+## Event history and intensity
+
+Let incident $i$ have location $s_i$, offense time $t_i$, and crime type $m_i$.
+Let $a_i$ be the date-time of an arrest linked to incident $i$, if recorded.
+For target crime type $m$, define crime and arrest histories
+
+$$
+H^E_m(s,t)=\sum_{i:t_i<t}w^E_{m,m_i}K_E(s-s_i)g_E(t-t_i),\qquad
+H^A_m(s,t)=\sum_{i:a_i<t}w^A_{m,m_i}K_A(s-s_i)g_A(t-a_i).
+$$
+
+A starting conditional intensity is
+
+$$
+\lambda_m(s,t\mid\mathcal H_{t^-})=
+\exp\{\eta_m(s,t)+\alpha_m\log[1+H^E_m(s,t)]
+-\gamma_m\log[1+H^A_m(s,t)]\},\qquad \alpha_m,\gamma_m\geq0.
+$$
+
+The baseline log-rate $\eta_m(s,t)$ can include spatial effects, seasonality,
+long-run trend, and measured covariates. The nonnegative weights and kernels
+specify how distance, elapsed time, and originating offense type shape each
+history. For example, one could use exponential time decay and a distance-decay
+kernel. The logarithmic transforms allow histories to accumulate while
+reducing the influence of very large exposure values. The exponential link
+keeps intensity positive. The arrest contribution is nonpositive on the
+log-intensity scale.
+
+An arrest dated January 12 contributes nothing before that time. With daily
+data and no times of day, the ordering of same-day offenses and arrests is
+unknown. The simulation therefore starts arrest exposure the day after the
+recorded arrest date. An empirical analysis should use timestamps when
+available or prespecify and test a daily ordering convention.
+
+This is a log-linear arrest-augmented process, not the standard linear Hawkes
+model. The coefficients are not branching ratios and do not directly count
+events triggered or prevented. The nonnegative constraint on $\alpha_m$ makes
+the excitation contribution nonnegative; $\gamma_m\geq0$ constrains arrest
+exposure to be dampening. A coefficient's scale depends on the chosen history
+kernels and exposure units.
+
+## Likelihood and interpretation
+
+For events observed over $[0,T]$ in region $\mathcal S$, the point-process log
+likelihood is
+
+$$
+\ell(\theta)=\sum_i\log\lambda_{m_i}(s_i,t_i\mid\mathcal H_{t_i^-})
+-\sum_m\int_0^T\int_{\mathcal S}\lambda_m(s,t\mid\mathcal H_{t^-})\,ds\,dt.
+$$
+
+A first comparison is a baseline model, a model with crime excitation, and a
+model with both excitation and linked arrest exposure. Compare held-out log
+scores and residual diagnostics; test alternative spatial and temporal
+kernels. The demonstration fits a discrete cell-day Poisson approximation
+with cell effects and calendar terms. It is not a continuous-space point
+process fit.
+
+An incident-linked arrest does not necessarily identify the person who would
+otherwise have committed a repeat crime. Multiple suspects, multiple arrests,
+or a case-level arrest unrelated to the suspected repeat offender can
+misclassify the mechanism. For an incapacitation theory, person-level linkage
+and custody and release dates would be preferable. Without that information,
+describe the coefficient as an association with recorded, case-linked arrest
+exposure.
+
+Even a negative conditional association is not automatically deterrence or
+incapacitation. Crime intensity, police deployment, investigative effort,
+reporting, solvability, and detection can affect both arrest timing and
+observed crime. A causal estimate requires a defensible identification strategy
+and sensitivity analysis. The synthetic code reports point estimates and an
+in-sample likelihood comparison only; it does not provide inferential
+uncertainty or a causal estimate.
+
+A number of crimes prevented also requires a defined intervention. One could
+simulate paths under observed arrests and compare them with paths under a
+specified arrest delay or removal, holding the baseline scenario fixed.
+Because simulated crimes change later excitation, this requires full path
+simulation. Setting arrest exposure to zero while holding observed crime
+history fixed gives a one-step conditional contrast, not a total or causal
+number of crimes prevented.
+
+# Synthetic demonstration
+
+The script simulates two separate 8-by-8 cell grids for 730 days, starting
+January 1, 2022. Shooting and vehicle-break-in scenarios have different
+illustrative baseline rates, excitation and arrest coefficients, arrest
+probabilities, arrest delays, and decay times. These settings are chosen for
+demonstration, not calibrated to a city.
+
+Each synthetic offense has an `incident_id`, `crime_type`, `offense_date`, and
+`cell`; when an arrest is observed within the simulation window, its linked
+`arrest_date` is on the same incident row. Potential arrests beyond the window
+are not recorded. Arrests occur after their originating offenses and enter
+the intensity from the following day. The Poisson models use cell effects, a
+linear trend, annual and weekly terms, and simulated log-transformed crime and
+arrest histories. Excitation is constrained nonnegative and the arrest slope
+nonpositive. Each crime type is fitted separately.
+
+Run `python scripts/simulate_demo.py` to create the incident file, analysis
+panel, estimates, daily totals, and figure. The estimates compare one simulated
+realization with the known data-generating coefficients. This is a code and
+data-flow check, not Monte Carlo validation or evidence about a city. The
+likelihood comparison is in-sample. The `conditional_difference_not_causal`
+column sets fitted arrest exposure to zero while holding observed crime
+history and all other predictors fixed; it is not an estimate of crimes
+prevented.
+
+```{python}
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path("scripts").resolve()))
+from simulate_demo import run_demo
+
+incidents, cell_day, model_summary = run_demo()
+model_summary.round(3)
+```
+
+The incident-level file is `data/simulated_incidents.csv`. The cell-day panel,
+summary table, daily totals, and plot are written to `results/`.
+
+![Simulated daily counts and 14-day averages. Every event and arrest shown is synthetic.](results/demo_series.png)
+
+# Open-data leads
+
+The key distinction is between a public crime series and the event linkage
+needed by this model. A city may publish offense dates and locations and also
+publish arrest statistics without publishing a join key between the two. Treat
+the following as leads to audit, not as confirmed ready-to-fit data.
+
+## Portland: strongest open-data lead for shootings
+
+Portland Police publishes shooting-incident statistics, but its page currently
+warns that updates to the open data are delayed. The Bureau says its shooting
+series covers firearm-discharge incidents reported to PPB and that data before
+2019 were not tracked using the same criteria, so they are not comparable
+[@portlandShootingData]. The linked metadata and download should be checked
+again when data collection begins [@portlandShootingMetadata].
+
+Portland also publishes an arrest dataset. Its metadata describes `Arrest
+Number` as the case number of the arrest report and `Arrest Date` as the date
+of that report; it excludes juvenile arrests and sensitive cases, and records
+can change when they are sealed, expunged, or updated
+[@portlandArrestData]. Those definitions do not establish a join to the
+shooting incident identifier, nor that the arrest-report date is always the
+arrest-event date. Portland is therefore a promising place to request or test
+a case-number crosswalk, but the public shooting and arrest files should not
+be assumed to provide a linked, correctly timed history as downloaded.
+
+## Portland: vehicle break-ins / thefts from vehicles
+
+Portland provides downloadable reported-crime data and states that its public
+crime reports use custom crime categories that can differ from NIBRS categories
+[@portlandReportedCrime]. This is a useful place to identify a vehicle-theft
+series, but the public summary page alone does not establish that a suitable
+row-level incident identifier, exact offense time, and join key to the arrest
+records are all available. Inspect the current download and dictionary, then
+verify whether a vehicle-theft incident can be linked to an arrest report and
+whether the report date is the actual arrest date. If not, request the linkage
+or obtain a research extract.
+
+## Dallas: substantively relevant, data suitability unconfirmed
+
+Wheeler, Riddell, and Haberman studied near-repeat arrests using Dallas data,
+including shootings and thefts from motor vehicles, making Dallas relevant to
+both proposed examples [@wheeler2021breaking]. Dallas OpenData lists a Police
+Incidents dataset beginning June 1, 2014; its public description says crime
+classifications are preliminary and may change after investigation
+[@dallasIncidents]. A current public incidents table does not by itself
+establish a research-ready incident-to-arrest date crosswalk or stable
+longitudinal records. Contact DPD or the study authors about a versioned
+research extract and documented linkage before selecting Dallas as the main
+application [@dallasPoliceData; @dallasOffenseSearch].
+
+## Durham: lower-priority lead
+
+Durham's Public Safety Data Hub is a place to investigate local crime and
+police data, but its public landing page does not establish the availability
+of a bulk incident file joined to arrest-event dates [@durhamPoliceData]. Treat
+Durham as a records-inquiry lead unless the current schema demonstrates the
+necessary keys and dates.
+
+## Minimum data audit
+
+Before choosing a city, document:
+
+1. Do incident and arrest records share a stable case identifier?
+2. Is the arrest date the date of the arrest event, rather than case closure or
+data entry?
+3. How are multiple offenses, suspects, and arrests per case represented?
+4. Are timestamps precise enough to order events, or is a daily convention
+needed?
+5. What are the precision and privacy limits on offense locations?
+6. What fraction of incidents have linked arrests, and how does linkage vary
+over time, place, crime type, and case characteristics?
+7. Does the arrest identify a suspected repeat offender, or only an arrest
+associated with the case?
+
+A generic arrest flag is insufficient for a post-arrest change point. My first
+step would be a small data-access audit with Portland shooting incidents and
+arrests, followed by a request for the case crosswalk; for vehicle break-ins,
+start with Portland's reported-crime download and the same linkage test. Keep
+Dallas as a substantively relevant alternative, but obtain documentation on
+record revisions and the incident-to-arrest linkage before treating its public
+incident data as an analytical time series.
+
+# References
+
+The open-data pages document available information and caveats, not that the
+separate offense and arrest tables can be joined. Confirm current dictionaries,
+coverage, and access conditions before analysis. Without linked case and
+arrest-event identifiers, the proposed arrest-history term cannot be estimated
+from public data alone.
+
+<!-- Current data-source pages checked November 12, 2026. -->

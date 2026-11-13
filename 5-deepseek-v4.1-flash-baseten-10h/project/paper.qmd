@@ -1,0 +1,769 @@
+---
+title: "A self-exciting model of crime with an arrest-dampening term"
+author: "Andrew P. Wheeler"
+abstract: |
+  Self-exciting point processes describe crime as a branching process: a
+  burglary or a shooting raises the risk of another one nearby and soon after,
+  and those raise the risk further. This paper adds the term that most crime
+  data already contain and most models throw away. Every offense record carries
+  a clearance date, either the day someone was arrested or a missing value, and
+  an arrest ends an offender's run. It is the opposite of excitation: the same
+  event stops triggering crimes at the moment it is cleared. Written out, the
+  model is a self-exciting term plus an equal and opposite self-correcting one,
+  with the correction date observed instead of latent, so it is a self-correcting
+  process in the sense of @isham1979 and costs no parameters. A model that
+  ignores arrests is nested inside it, and a likelihood ratio tests whether
+  arrests break chains. Because the temporal kernel is exponential the
+  log-likelihood is available in closed form and computable in one pass over the
+  events, O(N times cells) rather than O(N squared). The paper carries the
+  algebra through to two quantities an agency can act on: the expected number of
+  crimes a single arrest prevents, which is $\frac{k}{1-k}e^{-\beta(1-k)l}$ for
+  an arrest $l$ days after the offense, and a counterfactual series. Two
+  simulated worlds where the truth is counted rather than estimated show the
+  machinery working: one of shootings with a clearance rate near a third, where
+  the arrest term is detected, and one of vehicle break-ins with a clearance
+  rate under a tenth, where the same number of crimes are prevented but the
+  likelihood ratio cannot resolve them from a 730-day window. I close with the
+  open data question, because the model needs a crime linked to the date of its
+  own arrest and most portals do not publish that link.
+bibliography: references.bib
+link-citations: true
+format:
+  pdf:
+    documentclass: article
+    geometry: margin=1in
+    number-sections: true
+    header-includes:
+      - \usepackage{float}
+  gfm:
+    fig-dpi: 150
+    wrap: none
+execute:
+  echo: false
+  warning: false
+  message: false
+jupyter: arresthawkes
+---
+
+```{python}
+#| label: setup
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+R = Path("results")
+FIGS = Path("paper_files") / "figure-commonmark"
+num = lambda v, d=0: f"{v:,.{d}f}"
+pct = lambda v, d=0: f"{v * 100:.{d}f}%"
+
+truth = {k: json.loads((R / f"{k}_truth.json").read_text()) for k in ("shooting", "vehicle")}
+fits = {k: pd.read_csv(R / f"{k}_fits.csv") for k in ("shooting", "vehicle")}
+series = {k: pd.read_csv(R / f"{k}_series.csv") for k in ("shooting", "vehicle")}
+ver = (R / "log_00_verify.txt").read_text()
+S, V = truth["shooting"], truth["vehicle"]
+
+
+def fit_of(world, key, col):
+    return fits[world].set_index("key").loc[key, col]
+
+
+def est_table(world):
+    f = fits[world].copy()
+    f["prev"] = np.where(f["key"] == "trunc", truth[world]["est_prevented_chain"], np.nan)
+    return pd.DataFrame({
+        "Model": f["model"],
+        "Params": f["params"],
+        r"$k$": f["k"].map(lambda v: f"{v:.3f}"),
+        r"$\beta$": f["beta"].map(lambda v: f"1/{1 / v:.1f} d"),
+        r"$\sigma$": f["sigma"].map(lambda v: f"{v:.2f}"),
+        "Log-lik": f["loglik"].map(lambda v: num(v, 1)),
+        "AIC": f["aic"].map(lambda v: num(v, 1)),
+        "Prevented": f["prev"].map(lambda v: "---" if pd.isna(v) else num(v)),
+    })
+
+
+def md_table(df, left=1):
+    align = ["left"] * left + ["right"] * (df.shape[1] - left)
+    return df.to_markdown(index=False, disable_numparse=True, colalign=align)
+```
+
+# Introduction {#sec-intro}
+
+A burglary on a block raises the chance of another burglary on the same block,
+or the next one over, in the following days or weeks. This is the near-repeat
+pattern, and it has been documented repeatedly for residential burglary
+[@townsley2003; @johnson2007], for shootings [@ratcliffe2021], and for property
+crime more generally [@bowers2004]. Two mechanisms are usually offered: a
+"boost", where the same offender returns for a second score, and a "flag", where
+the victim replaces the stolen goods. Either way the pattern is the signature of
+one offender or one small group working an area over a short span.
+
+Once crime is described this way, the natural model is the one seismologists use
+for aftershocks. @hawkes1971 wrote down the self-exciting point process, in which
+every event raises the intensity of future events, and @ogata1988 turned it into
+the epidemic-type aftershock sequence (ETAS) model that is now standard for
+earthquake catalogs. @mohler2011 brought it to crime, showing that residential
+burglaries in Los Angeles cluster in space and time the way earthquakes do, and
+@reinhart2018 extended it with spatial covariates. @mohler2014 built hotspot maps
+from it for homicide and gun crime in Chicago, and @mohler2015 ran the randomized
+field trials that made it famous.
+
+What that literature leaves out is the thing a police department does about it. A
+crime is not only a trigger; it is also, eventually, a case that gets cleared. In
+the model so far, a burglary on Monday raises the risk of burglaries for weeks,
+and an arrest on Tuesday changes nothing. The police response enters, if at all,
+as a fixed effect on the background rate.
+
+@wheeler2021breaking tested the alternative directly. Using Dallas offense data
+with the date of each arrest, they asked whether a near-repeat follows more
+rarely when the first crime was cleared, and found that arrests were followed by
+20% to 40% fewer near-repeat follow-up crimes across violent and property crime.
+That is an estimate from a conditional logistic comparison at fixed space-time
+windows. This paper asks what it looks like inside the point process model
+itself, which is where the rest of the near-repeat literature lives.
+
+The answer turns out to be clean. An arrest does not need a new parameter. If a
+crime stops triggering crimes once it is cleared, the excitation term is simply
+truncated at the clearance date, and the truncated term has an exact algebraic
+reading: it is self-exciting before the arrest and self-correcting after it. The
+model with arrests therefore nests the model without them, so the hypothesis
+"arrests break chains" is a one-parameter likelihood ratio test, and the number
+of crimes each arrest prevents falls out of the parameters as a closed form.
+
+I give the model and its likelihood in @sec-model, the estimator in
+@sec-estimation, and the prevented-crimes arithmetic in @sec-prevented.
+@sec-simulation describes two simulated worlds built so the truth is counted
+rather than estimated, and @sec-results reports what the fit recovers from them,
+including the cases where it does not. @sec-data lists the open sources that
+publish a crime linked to the date of its own arrest, which is the binding
+constraint on using any of this.
+
+# Model {#sec-model}
+
+## Self-exciting crime
+
+Let events be indexed $i = 1, \dots, N$, occurring on day $t_i$ in grid cell
+$(r_i, c_i)$ of a region divided into an $n_r \times n_c$ lattice. The conditional
+intensity of a crime at day $t$ in cell $(r, c)$ is
+
+$$
+\lambda(t, r, c) = \mu
+  + k \beta \sum_{i : t_i < t} e^{-\beta (t - t_i)} W(r - r_i,\, c - c_i),
+$$
+
+with $W$ a discrete Gaussian on the offsets,
+
+$$
+W(a, b) = \frac{e^{-(a^2 + b^2)/2\sigma^2}}{Z},
+\qquad Z = \sum_{a, b} e^{-(a^2 + b^2)/2\sigma^2},
+$$
+
+so that $W$ sums to one over the grid and $\sigma$ is the spread of one crime's
+influence in cell widths. There are four parameters: a background rate $\mu$ per
+cell per day, a branching ratio $k$, a decay $\beta$ per day (a mean wait of
+$1/\beta$ days between a crime and the ones it triggers), and $\sigma$.
+
+Two properties are worth stating because the rest of the paper leans on them.
+First, $k$ is the branching ratio and $k < 1$ is required for the process to be
+stationary: an event leaves $k$ offspring in expectation, each of those leaves
+$k$, and the total is $1 + k + k^2 + \dots = 1/(1-k)$ crimes per immigrant.
+Second, because $W$ sums to one, the expected number of crimes an event triggers
+inside a window of $h$ days is exactly the integral of the kernel,
+
+$$
+m_{\text{off}}(h) = k \int_0^h \beta e^{-\beta s}\, ds = k\bigl(1 - e^{-\beta h}\bigr),
+$$
+
+with no spatial arithmetic at all. That is what makes the compensator below exact.
+
+The model has no arrest term yet. Call it `plain`: a crime triggers crimes
+forever.
+
+## The arrest stops the chain
+
+Now give each event a second timestamp $u_i$, the day its case was cleared by an
+arrest, or $u_i = \infty$ if it never was. Clearance is observed: it is a column
+in the offense file. The change to the model is one condition on the sum,
+
+$$
+\lambda(t, r, c) = \mu
+  + k \beta \sum_{i \,:\, t_i < t \; \text{and} \; u_i > t}
+      e^{-\beta (t - t_i)} W(r - r_i,\, c - c_i).
+$$ {#eq-trunc}
+
+A cleared event no longer contributes. There is no new parameter: the arrest dates
+are data.
+
+@eq-trunc is what I fit as `trunc`, and it can be read two ways. The first is
+truncation: an offender who has been arrested stops offending, so the excitation
+that event generated is switched off at $u_i$. The second is the more
+interesting one. Split the $u_i > t$ condition into a difference of two terms,
+
+$$
+k \beta \sum_i \Bigl[
+    e^{-\beta (t - t_i)} - \mathbb{1}\{u_i < t\}\, e^{-\beta (t - u_i)}
+  \Bigr] W(r - r_i,\, c - c_i),
+$$ {#eq-split}
+
+which is a self-exciting sum minus a correction that switches on at a random
+date. A point process with a term that pushes the intensity down after each event
+is a self-correcting process [@isham1979]. In Isham and Westcott's version the
+correction follows the event after a random delay that must be estimated. Here the
+delay is the crime-to-arrest lag, and it is in the data. So @eq-trunc is a
+self-correcting process with an observed correction time, which is exactly the
+"dampening" that a police department imposes on a crime series.
+
+The two readings agree numerically but answer different questions. Read as
+truncation, @eq-trunc asks what the cleared events would have gone on to cause,
+and answers it in crimes per arrest (@sec-prevented). Read as correction, it is
+the statement that the intensity is pulled down at the place and time of an
+arrest, which is what a CompStat audience expects to hear.
+
+It is worth being explicit about what the arrest is *not* doing here. It is not a
+deterrent effect on other people, and it is not a police-presence effect from the
+investigation. @eq-trunc removes precisely the future offending of the arrestee,
+nothing else. Those other channels are real and are outside this model; they
+would need a separate term, and a separate identification argument.
+
+## Nesting, and what the likelihood ratio tests
+
+Setting $u_i = \infty$ for every event recovers `plain`. Setting $k = 0$ and
+dropping the sum recovers a homogeneous Poisson process, which I fit as `null` to
+give the information criteria something to beat. So the three models are
+
+- `null`: $\lambda = \mu$, one rate for the whole region;
+- `plain`: self-exciting, arrests ignored;
+- `trunc`: self-exciting with the chain broken at each arrest.
+
+`plain` and `trunc` have the same number of parameters, and `plain` is the
+boundary case of `trunc` in which no arrest ever happens. There is no extra
+parameter to estimate, so the comparison is not the usual nested test. It is a
+comparison of two likelihoods computed on the same data with the same parameter
+count, where one uses information the other discards. If arrests break chains the
+truncated model should fit better, and the difference is a $\chi^2_1$ only in the
+loose sense that it is one piece of information; I report it as a descriptive
+statistic and lean on AIC, which is equally valid here, rather than on a nominal
+p-value.
+
+# Estimation {#sec-estimation}
+
+## Log-likelihood
+
+The likelihood of a point process on $[0, T] \times R$ is
+
+$$
+\ell(\theta) = \sum_i \log \lambda(t_i, r_i, c_i) - \Lambda(T),
+\qquad
+\Lambda(T) = \int_0^T \!\! \int_R \lambda(t, r, c) \, dr \, dc \, dt .
+$$
+
+The compensator is where the work usually goes, and here it costs nothing.
+Because $W$ sums to one over the grid, the spatial integral of the excitation
+term is one, and the time integral is the $m_{\text{off}}$ above with the
+integration stopped at the clearance. Writing
+$h_i = \min(u_i, T) - t_i$ for the days event $i$ keeps triggering inside the
+window ($h_i = T - t_i$ under `plain`),
+
+$$
+\Lambda(T) = \mu \, n_r n_c \, T
+  + k \sum_{i=1}^{N} \bigl(1 - e^{-\beta h_i}\bigr).
+$$ {#eq-comp}
+
+So
+
+$$
+\ell(\theta) = \sum_i \log \lambda(t_i, r_i, c_i)
+  - \mu \, n_r n_c \, T
+  - k \sum_i \bigl(1 - e^{-\beta h_i}\bigr),
+$$ {#eq-ll}
+
+with no numerical integration anywhere. This is the same trick ETAS
+implementations use; it works because the temporal kernel is exponential, and it
+would not survive a power-law (Omori) kernel, which is the main reason to keep the
+exponential despite the earthquake analogy pointing elsewhere.
+
+## Gradient
+
+Write $E_i = \sum_j e^{-\beta(t_i - t_j)} W_{ij}$ over the events still live at
+$t_i$, with $W_{ij} = W(r_i - r_j, c_i - c_j)$, and let
+$E_i^{(t)} = \sum_j (t_i - t_j) e^{-\beta(t_i - t_j)} W_{ij}$ and
+$E_i^{(\sigma)} = \sum_j e^{-\beta(t_i - t_j)} \partial_\sigma W_{ij}$. Then
+$\lambda_i = \mu + k \beta E_i$ and
+
+$$
+\begin{aligned}
+\frac{\partial \ell}{\partial \mu}
+  &= \sum_i \frac{1}{\lambda_i} - n_r n_c T, \\
+\frac{\partial \ell}{\partial k}
+  &= \sum_i \frac{\beta E_i}{\lambda_i} - \sum_i \bigl(1 - e^{-\beta h_i}\bigr), \\
+\frac{\partial \ell}{\partial \beta}
+  &= \sum_i \frac{k\bigl(E_i - \beta E_i^{(t)}\bigr)}{\lambda_i}
+     - k \sum_i h_i e^{-\beta h_i}, \\
+\frac{\partial \ell}{\partial \sigma}
+  &= \sum_i \frac{k \beta E_i^{(\sigma)}}{\lambda_i},
+\end{aligned}
+$$
+
+using $\partial_\sigma W = \bigl(e^{-\!\cdot} \cdot Z - e^{-\!\cdot} Z'\bigr)/Z^2$
+from the quotient rule, with $Z' = \sum_{a,b} (a^2+b^2)\sigma^{-3}
+e^{-(a^2+b^2)/2\sigma^2}$. The gradient is supplied to a bounded
+quasi-Newton optimizer (L-BFGS-B) from a few starting values.
+
+The reason to write the gradient out rather than let the optimizer difference the
+likelihood is not elegance. The branching ratio and the decay are strongly
+coupled: making the kernel sharper in time buys almost the same fit as making it
+larger, and a finite-difference step chosen on one scale is wrong on the other.
+`scripts/00_verify.py` checks every component of the gradient against a central
+difference and fails if the relative error exceeds $10^{-5}$.
+
+## Computing it in one pass
+
+Computed literally, $E_i$ costs $O(N^2)$: every event against every earlier
+event. For a city window of tens of thousands of crimes that is the difference
+between a fit and no fit. Because the temporal kernel is exponential the sums can
+be carried forward instead. Sweep a clock over all event times and all arrest
+times together, keeping three accumulators on the cell grid:
+
+$$
+S_c = \sum_{j \in c} e^{-\beta (t - t_j)}, \quad
+T_c = \sum_{j \in c} (t - t_j) e^{-\beta (t - t_j)}, \quad
+D_c = \sum_{j \in c} e^{-\beta (t - t_j)} .
+$$
+
+$S$ carries the kernel, $T$ its derivative in $\beta$, and $D$ its derivative in
+$\sigma$ (same decay, different spatial weight). Advancing the clock by $d$ days is
+
+$$
+T \leftarrow (T + d S)\, e^{-\beta d},
+\qquad
+S \leftarrow S e^{-\beta d},
+\qquad
+D \leftarrow D e^{-\beta d},
+$$
+
+a crime in cell $c$ adds one to $S_c$ and $D_c$, and a clearance at $u_j$
+withdraws the contribution the cleared event still owns,
+$e^{-\beta(u_j - t_j)}$, from all three. Reading the kernel off the grid of
+offsets then gives $\lambda$ at an event in $O(n_r n_c)$. The whole pass is
+$O(N \, n_r n_c)$, and the clock has to stop at every arrest, not just at every
+crime, because an arrest at $u$ must act at $u$ and not at the next crime.
+Getting that wrong is the one bug worth warning about: subtracting a value already
+decayed past $u_j$ inflates the intensity and biases $k$ upward. On the two
+demonstration worlds the sweep reproduces the direct pairwise likelihood and
+gradient to $10^{-16}$ relative error and runs about sixteen times faster
+(@sec-verification).
+
+# What an arrest prevents {#sec-prevented}
+
+@sec-model gives the model; the question a chief asks is different. If we clear
+this case, how many crimes do we not have?
+
+In the branching process behind @eq-trunc, a crime is an immigrant or the
+offspring of an earlier crime. Take an event at time $0$ and let $m(h)$ be the
+expected number of descendants it produces within $h$ days, counting all
+generations. Conditional on the offspring arriving at exponential times, $m$
+satisfies the renewal equation
+
+$$
+m(h) = k\bigl(1 - e^{-\beta h}\bigr) + k \int_0^h m(h - s)\, \beta e^{-\beta s}\, ds .
+$$
+
+Taking Laplace transforms, with $\hat F(s) = \beta/(\beta + s)$ the transform of
+the wait,
+
+$$
+\hat m(s) = \frac{k \hat F(s)}{1 - k \hat F(s)}
+          = \frac{k \beta}{\beta(1 - k) + s},
+$$
+
+and inverting,
+
+$$
+m(h) = \frac{k}{1 - k}\left(1 - e^{-\beta(1-k)h}\right).
+$$ {#eq-desc}
+
+Two checks. As $h \to \infty$, $m \to k/(1-k)$, the total descendants of one
+event in a subcritical process, as it must. And the growth rate is
+$\beta(1-k)$, not $\beta$: a lineage grows more slowly than the near-repeat
+hazard because each generation is smaller than the one before, and it is the
+lineage that the arrest is cutting.
+
+An event never cleared leaves $m(\infty)$ descendants. Clearing it $l$ days after
+the offense keeps the ones already born, so
+
+$$
+\frac{k}{1-k} - m(l)
+  = \frac{k}{1-k}\, e^{-\beta(1-k)\,l}
+$$ {#eq-perarrest}
+
+crimes are prevented. At $l = 0$ that is exactly $k$, one arrest on the day of
+the offense removes the offender's entire expected future, and it decays toward
+zero as the arrest gets later. Summing @eq-perarrest over the observed arrests
+gives the crimes the arrests prevented:
+
+$$
+\widehat{\text{prevented}} = \sum_{j \in \text{arrested}}
+  \frac{\hat k}{1-\hat k}\, e^{-\hat\beta(1-\hat k)\, l_j}.
+$$ {#eq-total}
+
+If the window matters, and for a two-year study it does at the margin, subtract
+$m(\infty) - m(H_j)$ with $H_j$ the days from the offense to the end of the
+window, which keeps only the descendants that would have fallen inside the study
+period. I report both the open-ended and the in-window counts.
+
+Three things @eq-total is not. It is not causal: the parameters are estimated from
+data in which arrests are not assigned at random, and offenders who get arrested
+quickly may differ from those who do not. It is an expected count from a fitted
+mean, not a count of identified individuals. And it assumes independence across
+arrests, which overstates the total when two arrests fall in the same chain
+because the second one's prevented crimes were already counted by the first. The
+simulation in @sec-results lets me put a number on how much that matters.
+
+# Simulation {#sec-simulation}
+
+## The two worlds
+
+The parameters of a crime series are not known, so the only way to check the
+estimator is to build a world where they are. The simulator is a branching process
+matching @eq-trunc exactly: immigrants arrive as a Poisson process at rate $\mu$
+per cell per day; each event independently produces $\text{Poisson}(k)$
+offspring, each after an exponential $(\beta)$ wait and displaced by a draw from
+the same discrete Gaussian $W(\sigma)$ that the model fits; offsets wrap at the
+edges, as they do in the model. Then, before any pruning, each event is assigned
+an arrest independently with probability $p_{\text{clear}}$ at a lag drawn from a
+gamma. Existence is resolved in time order: an event happens if its parent
+happened and the parent was still uncleared when it arrived.
+
+The counterfactual is the same tree with every node kept. So the truth is
+*counted*, not estimated: the two worlds differ only in what the arrests removed,
+and "crimes prevented" is the difference in the number of events in the window.
+That is an unusually strong check, and it is only available in simulation.
+
+Two worlds, chosen to bracket the situations I expect in real data:
+
+- **shootings**: $\mu = 0.003$, $k = 0.45$, $\beta = 1/12$, $\sigma = 1.2$ on a
+  20 by 20 grid of 400 cells, $p_{\text{clear}} = 0.35$, median lag 8.5 days,
+  730-day window. A modest number of events in a few hot cells, chains running a
+  few weeks, a clearance rate near a third.
+- **vehicle break-ins**: $\mu = 0.0075$, $k = 0.62$, $\beta = 1/5$, $\sigma = 2.6$
+  on the same grid, $p_{\text{clear}} = 0.08$, median lag 2.6 days. The spree
+  crime: many more events, chains that run for days over a wider area, and a
+  clearance rate under a tenth.
+
+The second world is the interesting one for design reasons. Low clearance means
+each arrest is rare, but vehicle break-ins are the crime type where an offender
+works a parking structure or a street in one night, so the arrests that do
+happen land close in time to the offense and are worth more each. Whether those
+two effects cancel is exactly what @eq-perarrest predicts: fewer arrests, each
+worth more.
+
+## What the worlds look like
+
+```{python}
+#| label: tbl-worlds
+#| tbl-cap: "The two simulated worlds. The generative values are the parameters the data were built from; the counted columns are the truth the analysis is checked against."
+rows = []
+for key, lab in (("shooting", "Shootings"), ("vehicle", "Vehicle break-ins")):
+    t = truth[key]
+    rows.append({
+        "World": lab, "Crimes": num(t["n_crimes"]), "Arrests": num(t["n_arrests"]),
+        "Cleared": pct(t["p_clear"]), "Median lag (d)": num(t["median_lag"], 1),
+        "Counterfactual": num(t["n_counterfactual"]),
+        "Prevented": num(t["prevented"]),
+        "Triggered share": pct(t["share_triggered"]),
+    })
+print(md_table(pd.DataFrame(rows)))
+```
+
+The "triggered share", the fraction of crimes that are not immigrants, is a free
+check on the generative parameters: in a subcritical process the share of events
+that are immigrants is $1 - k$, so the triggered share should estimate $k$. It
+does, at `{python} pct(S['share_triggered'])` against a generative
+$k = ${python} f"{S['gen_k']:.2f}"` for shootings and
+`{python} pct(V['share_triggered'])` against
+${python} f"{V['gen_k']:.2f}"` for vehicle break-ins.
+
+```{python}
+#| label: fig-shooting-series
+#| fig-cap: "Shootings world: modelled crimes per day in the region with the observed arrests, and the counterfactual with no clearance anywhere. The shaded gap is the crime the arrests prevent. The daily series is noisy because the background rate alone is about 1.2 crimes a day in 400 cells."
+from IPython.display import Image
+Image(str(FIGS / "fig-shooting-series-output-1.png"))
+```
+
+@fig-shooting-series shows the two intensity series for the shootings world. The
+gap is not a step: it opens as arrests accumulate and stays open, because every
+cleared case permanently removes its remaining offspring. That shape, a ratio
+that settles rather than a level shift that decays, is the visual signature of
+@eq-trunc as opposed to a temporary deterrent.
+
+```{python}
+#| label: fig-vehicle-series
+#| fig-cap: "Vehicle break-ins world: the same two series. Six times the crime, a quarter of the clearance rate, and a counterfactual that runs far above the observed series."
+from IPython.display import Image
+Image(str(FIGS / "fig-vehicle-series-output-1.png"))
+```
+
+# Results {#sec-results}
+
+## Do the fits recover the parameters?
+
+```{python}
+#| label: tbl-shooting-fits
+#| tbl-cap: "Shootings world. Generative values: k = 0.45, beta = 1/12 days, sigma = 1.20."
+print(md_table(est_table("shooting")))
+```
+
+```{python}
+#| label: tbl-vehicle-fits
+#| tbl-cap: "Vehicle break-ins world. Generative values: k = 0.62, beta = 1/5 days, sigma = 2.60."
+print(md_table(est_table("vehicle")))
+```
+
+For the shootings world `trunc` recovers
+$k = ${python} f"{fit_of('shooting','trunc','k'):.3f}"` against a generative 0.45
+and $\sigma = ${python} f"{fit_of('shooting','trunc','sigma'):.2f}"` against 1.20.
+The spatial spread comes back almost exactly. The branching ratio is low by about
+0.04 and the decay is fast
+($1/${python} f"{1/fit_of('shooting','trunc','beta'):.1f}"` days against 12), and
+those two errors are in the same direction for a reason: $k$ and $\beta$ trade
+off, so a kernel that decays a little too fast needs a little less mass to
+explain the same number of near repeats in the first weeks.
+
+Both models that include excitation beat `null` by an enormous margin on AIC
+(`{python} num(fit_of('shooting','null','aic'))` versus
+`{python} num(fit_of('shooting','trunc','aic'))`), which is the least surprising
+result in the paper: crime is not a homogeneous Poisson process. The interesting
+comparison is `plain` against `trunc`, on the same four parameters. For shootings
+the difference is $\chi^2 = ${python} f"{S['lr_chi2']:.1f}"` with a nominal
+$p = ${python} f"{S['lr_p']:.3f}"`, and AIC prefers the model with the arrest term.
+
+For vehicle break-ins the parameters are recovered about as well
+($k = ${python} f"{fit_of('vehicle','trunc','k'):.3f}"` against 0.62,
+$\sigma = ${python} f"{fit_of('vehicle','trunc','sigma'):.2f}"` against 2.60), but
+the comparison of the two models is flat: $\chi^2 =
+${python} f"{V['lr_chi2']:.1f}"$, $p = ${python} f"{V['lr_p']:.3f}"`, and the AIC
+gap between `plain` and `trunc` is
+`{python} num(fit_of('vehicle','plain','aic') - fit_of('vehicle','trunc','aic'), 1)`.
+The arrests are doing real work in the data-generating process
+(`{python} num(V['prevented'])` crimes prevented, @tbl-worlds), and the likelihood
+cannot see it.
+
+I think this is the most useful result in the paper and it is worth being plain
+about it. The reason is mechanical: the arrest term only ever touches events that
+were arrested, and only 8% of the vehicle events were. At a clearance rate of
+0.08 with a 730-day window, the information about chain-breaking lives in a small
+fraction of the likelihood sum. It does not matter that the effect per arrest is
+large; there are simply few arrests. A study powered for this will need a longer
+window, a higher-clearance jurisdiction, or many cities pooled. Reporting a flat
+likelihood ratio for a police department with an 8% clearance rate and concluding
+"arrests do not matter" would be a mistake, and the simulation is what makes that
+distinguishable from "the model is wrong".
+
+```{python}
+#| label: fig-shooting-prevented
+#| fig-cap: "Shootings world: what one arrest prevents, against how quickly it came. Points are the counted counterfactual loss for each arrest in the simulation; the curve is the closed form in the fitted parameters."
+from IPython.display import Image
+Image(str(FIGS / "fig-shooting-prevented-output-1.png"))
+```
+
+## What each arrest is worth
+
+```{python}
+#| label: fig-vehicle-prevented
+#| fig-cap: "Vehicle break-ins world: the same comparison. Few arrests, each worth more, because the median lag is 2.6 days."
+from IPython.display import Image
+Image(str(FIGS / "fig-vehicle-prevented-output-1.png"))
+```
+
+@fig-shooting-prevented and @fig-vehicle-prevented put @eq-perarrest against the
+counted truth, arrest by arrest. The curve is a mean; the points are a single
+realization of a heavy-tailed branching process, so the scatter about it is the
+honest width of the prediction, not noise to be smoothed away. Some arrests are
+worth nothing (the offender was caught before doing anything else) and a few are
+worth several crimes.
+
+```{python}
+#| label: tbl-prevented
+#| tbl-cap: "Crimes prevented: the closed form against the counted counterfactual, both over the study window and open-ended."
+rows = []
+for key, lab in (("shooting", "Shootings"), ("vehicle", "Vehicle break-ins")):
+    t = truth[key]
+    rows.append({
+        "World": lab, "Arrests": num(t["n_arrests"]),
+        "Counted": num(t["prevented"]),
+        "Formula (in window)": num(t["est_prevented_chain"]),
+        "Formula (open ended)": num(t["est_prevented_open"]),
+        "Ratio": f"{t['ratio_formula_counted']:.2f}",
+        "Per arrest, counted": f"{t['prevented'] / t['n_arrests']:.2f}",
+        "Per arrest, formula": f"{t['est_per_arrest_chain']:.2f}",
+    })
+print(md_table(pd.DataFrame(rows)))
+```
+
+@tbl-prevented is the deliverable the point of the exercise. In the shootings
+world the closed form gives `{python} num(S['est_prevented_chain'])` crimes
+prevented against a counted `{python} num(S['prevented'])`, a ratio of
+`{python} f"{S['ratio_formula_counted']:.2f}"`. In the vehicle world it gives
+`{python} num(V['est_prevented_chain'])` against `{python} num(V['prevented'])`,
+a ratio of `{python} f"{V['ratio_formula_counted']:.2f}"`.
+
+A ratio under one is what I expected and it is worth explaining rather than
+hiding, because it cuts against the usual worry. The concern with @eq-total is
+double-counting, which would push the formula *above* the truth when two arrests
+fall in one chain. What actually happens is the opposite, and it has two causes.
+The formula is an expectation and the counted truth is one realization of a
+heavy-tailed process, where a handful of very large trees dominate the total; a
+single draw is as likely to land above the mean as below. And the parameters used
+in @eq-total are the fitted ones, which for both worlds underestimate $k$, and
+@eq-total rises steeply in $k$: at $k = 0.45$ the prefactor $k/(1-k)$ is 0.82, at
+the fitted 0.41 it is 0.70. So the formula is conservative here partly because
+the parameter estimate is, and the two errors do not cancel.
+
+For a department the useful number is the last column: about
+`{python} f"{S['est_per_arrest_chain']:.1f}"` crimes per arrest in the shootings
+world and `{python} f"{V['est_per_arrest_chain']:.1f}"` in the vehicle world. The
+second is larger despite a clearance rate four times lower, because the arrests
+land four times faster.
+
+## Verification {#sec-verification}
+
+Every component is checked by `scripts/00_verify.py`, which fails loudly rather
+than reporting a number it cannot stand behind. The results, from
+`results/log_00_verify.txt`:
+
+```{python}
+#| label: tbl-verify
+#| tbl-cap: "Verification: the fast sweep against the direct pairwise likelihood, the analytic gradient against a central difference, and the closed-form compensator against a numerical integral, on both worlds."
+keep = [ln for ln in ver.splitlines()
+        if ln.strip().startswith(("shooting", "vehicle", "(1)", "(2)", "(3)",
+                                  "plain", "trunc", "null", "ALL", "SOME"))]
+print("\n".join(keep))
+```
+
+The three checks are independent of each other. The first says the fast sweep is
+the same function as the readable one, so the demonstration numbers do not depend
+on an optimization nobody can verify. The second says the gradient is the gradient
+of @eq-ll and not of something adjacent to it. The third says the closed form in
+@eq-comp is the integral it claims to be, that is, that integrating the intensity
+numerically over the window gives back the analytic compensator. The relative
+errors are $10^{-7}$ or smaller for the gradient and $10^{-4}$ for the
+compensator, the latter limited by the grid used for the numerical integral rather
+than by the formula.
+
+# Using this on real data {#sec-data}
+
+## The binding constraint
+
+Everything above needs one column that most open portals do not have: for each
+crime, the date its own case was cleared. Not whether an arrest was made, and not
+a citywide count of arrests that month, but the date, linked to the incident. A
+portal with an `arrest` checkbox and no date will fit `plain` and cannot fit
+`trunc`.
+
+There are two ways to get the link, and they are worth separating because the
+first is much less work than the second.
+
+**A published incident-to-arrest key.** The cleanest case: the portal publishes
+offense records with an incident number and a separate arrest file carrying the
+same incident number plus an arrest date. Dallas does exactly this
+[@dallasopendata_incidents; @dallasopendata_arrests]. The offenses have
+`IncidentNum`; the arrests have `IncidentNum`, `ArrestNumber` and `ArrestDate`. A
+join gives the crime, its date, its cell, and the date of its clearance. Dallas is
+also where @wheeler2021breaking estimated the 20% to 40% reduction, so a
+point-process fit there is directly comparable to an existing estimate.
+
+**The NIBRS arrestee segment.** Since the FBI moved to NIBRS, an agency that
+reports an arrest for a Group A offense submits an arrestee segment carrying
+Data Element 42, the arrest date, keyed to Data Element 1 (ORI) and Data Element
+2 (incident number) [@nibrs2025]. That is precisely the crime-to-arrest-date link.
+Whether it is *available* depends on whether the state or city publishes an
+incident-level extract that includes the segment rather than aggregate counts.
+Some do: Tempe, Arizona publishes general offenses and arrests as separate open
+datasets and states that its NIBRS reporting covers incidents and the arrests made
+on them [@tempeopendata]. An analyst in a NIBRS state should check the state UCR
+program's public extract before assuming the link is unavailable.
+
+What does *not* work, at least not without more work than it is worth: Chicago
+publishes offenses with a `case_number` (the RD number) and an `arrest` flag, and
+a separate arrests file with `ArrestDate` [@chicagoopendata_crimes;
+@chicagoopendata_arrests]. The flag tells you *whether*, so `plain` is fittable
+and the near-repeat arithmetic works; the date requires matching on the RD number
+and that match is worth checking on a sample before trusting it citywide.
+
+## Two concrete demonstrations
+
+**Shootings in Dallas, Texas.** Use the offenses file filtered to aggravated
+assault with a firearm, over three to five years. Grid the city on 500- or
+1,000-foot cells clipped to the city boundary, or use census block groups if the
+analyst wants units that mean something to the department. Join arrests on
+`IncidentNum` for the clearance date. Expect a clearance rate in the 30% range for
+aggravated assault, which is the shootings world above, and a $k$ in the 0.3 to
+0.5 range based on the published near-repeat and self-exciting estimates. The
+output is crimes per arrest and the number of arrests per week needed to hold a
+target reduction, and it plugs into a cost-per-clearance calculation that the
+crime-cost literature currently has no number for.
+
+**Vehicle break-ins in a NIBRS city.** The vehicle world above, or a Tempe-sized
+city with published offenses and arrests. Filter to NIBRS offense 23F (theft from
+a motor vehicle) and 240 (motor vehicle theft). Expect the low clearance rate and
+the short lag, and expect the likelihood ratio to be uninformative at one year of
+data; this is the case where @eq-total is still useful (it is a function of the
+estimated $k$ and $\beta$, and it does not need the arrest term to be
+statistically detectable) but the hypothesis test is not.
+
+A third design is worth considering for the vehicle case specifically. Because the
+effect per arrest is large and the number of arrests is small, the natural unit is
+not one city but many: fit `trunc` to a few dozen agencies and meta-analyze $k$
+and the prevented-per-arrest estimate. The public NIBRS extracts make that
+feasible in a way it was not ten years ago.
+
+## What would make this better
+
+Three extensions, in the order I would do them.
+
+*Endogenous arrests.* The model treats arrest times as exogenous. They are not:
+police find out about crime by crime being reported, investigations concentrate
+where crime concentrates, and a spree is more likely to produce an arrest simply
+because there are more offenses to work. That induces a correlation between $u_i$
+and the intensity that will bias the truncation term, probably toward zero
+because a busy cell gets both more crime and more clearances. The fix is a
+joint model of the arrest process, or an instrument, and neither is easy.
+
+*The un-arrested offender.* An offender who is never caught keeps going, and the
+model represents them as a chain that never terminates. That is correct as far as
+it goes, but it means the model's implied crime total is driven by the observed
+clearance rate, which is an artifact of police effort as much as of offending.
+Counterfactuals that change the clearance rate, which is exactly what an
+intervention does, are therefore outside what this model can say with confidence.
+
+*Deterrence and presence.* @eq-trunc removes the arrestee's future offending and
+nothing else. Any general deterrent effect of arrests, and any effect of the
+investigation itself, is in the residual. Estimating those needs a separate term
+with a separate identification strategy, which is what @wheeler2021breaking does
+with a logistic comparison and what a randomized trial would do properly.
+
+# Conclusion {#sec-conclusion}
+
+The near-repeat literature and the self-exciting point process literature are the
+same literature, and both have been missing the one event that ends a crime
+chain. An arrest date is already in the offense file of every department that
+clears cases. Putting it into the intensity as a truncation of the excitation
+gives a self-correcting process with an observed correction time, no new
+parameters, a nested comparison against the model that ignores arrests, and a
+closed form for the number of crimes each arrest prevents. The arithmetic is
+exact, the computation is linear in the number of events, and the simulation
+confirms both.
+
+The simulation also shows where it breaks. At a clearance rate near a third and a
+730-day window, the arrest term is detectable. At a clearance rate under a tenth,
+with the same number of crimes prevented, it is not, and a flat likelihood ratio
+in that setting says something about statistical power rather than about
+policing. The value of the exercise is that the difference between those two
+statements is visible, which is more than a coefficient with a standard error
+usually manages.
+
+Code, simulated data, and paper source are at the project repository.
+
+# References {-}

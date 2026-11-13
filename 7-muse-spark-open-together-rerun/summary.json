@@ -1,0 +1,29 @@
+{
+  "model": "Muse Spark Open (Together)",
+  "saved": "2026-11-12T21:12:33.162Z",
+  "minutes": 13,
+  "requests": 26,
+  "endedBy": "the model finished",
+  "continues": 0,
+  "roundLimitStops": 0,
+  "exported": "export failed: page.waitForFunction: Timeout 180000ms exceeded.",
+  "checklist": [],
+  "spend": "This chat: $4.8037",
+  "reminders": 0,
+  "cutOffCalls": 0,
+  "cutOffAnswers": 0,
+  "searches": 0,
+  "pythonRuns": 2,
+  "ranOutOfRounds": 0,
+  "files": [
+    "data\\param_recovery.csv (313 bytes)",
+    "data\\sim_btmv_crimes.csv (77842 bytes)",
+    "data\\sim_btmv_daily.csv (55746 bytes)",
+    "data\\sim_btmv_daily_with_fit.csv (82623 bytes)",
+    "data\\sim_shootings_crimes.csv (11367 bytes)",
+    "data\\sim_shootings_daily.csv (57550 bytes)",
+    "data\\sim_shootings_daily_with_fit.csv (85768 bytes)",
+    "paper.qmd (27681 bytes)",
+    "references.bib (3230 bytes)"
+  ]
+}

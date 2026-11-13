@@ -1,0 +1,38 @@
+{
+  "model": "GLM 5.3 Flash (Baseten)",
+  "saved": "2026-11-12T19:52:36.297Z",
+  "minutes": 130,
+  "requests": 105,
+  "endedBy": "the model finished",
+  "continues": 0,
+  "roundLimitStops": 0,
+  "exported": "export failed: page.waitForFunction: Timeout 180000ms exceeded.",
+  "checklist": [
+    "CHECKLIST · 7 OF 7 DONE"
+  ],
+  "spend": "This chat: $1.8804 · web search turns $0.0886 (6 searches, 1 page fetch)",
+  "reminders": 8,
+  "cutOffCalls": 0,
+  "cutOffAnswers": 0,
+  "searches": 6,
+  "pythonRuns": 62,
+  "ranOutOfRounds": 0,
+  "files": [
+    "figures\\forecast.png (56449 bytes)",
+    "figures\\intensity_shootings.png (122192 bytes)",
+    "figures\\intensity_vehburg.png (123280 bytes)",
+    "LICENSE (1065 bytes)",
+    "paper.pdf (578135 bytes)",
+    "paper.qmd (29584 bytes)",
+    "pyproject.toml (532 bytes)",
+    "README.md (2601 bytes)",
+    "references.bib (2576 bytes)",
+    "results\\demo_fits.csv (864 bytes)",
+    "results\\demo_forecast.csv (20041 bytes)",
+    "results\\demo_recovery.csv (2733 bytes)",
+    "scratch_patch.txt (458 bytes)",
+    "scripts\\01_demo.py (7275 bytes)",
+    "src\\selfdamp\\model.py (13204 bytes)",
+    "src\\selfdamp\\__init__.py (417 bytes)"
+  ]
+}

@@ -1,0 +1,635 @@
+---
+title: "Dampening the chain: an arrest term for self-exciting models of crime"
+author: "Andrew P. Wheeler"
+abstract: |
+  Self-exciting point process models treat crime as contagion: one event
+  raises the risk of follow-on events for days afterward, which is the
+  pattern behind retaliatory shooting chains and serial offenders working
+  through a string of targets. But the same contagion logic says something
+  should interrupt the chain. An arrest takes the offender off the street
+  mid-spree, and the near-repeat literature shows arrests measurably reduce
+  the probability of subsequent nearby crimes. This paper adds an explicit
+  dampening term to the temporal Hawkes model: a second point process of
+  arrests, each of which multiplicatively suppresses the residual
+  excitation carried by earlier crimes. The intensity is
+  $\lambda(t) = \mu + E(t)\, e^{-\theta H(t)}$, where $E(t)$ is the usual
+  self-excitation and $H(t)$ a decaying tally of recent arrests; $\theta$
+  is the percent reduction in follow-on risk per unit of arrest pressure.
+  I derive the likelihood (conditional on the arrest series; the intensity
+  integral has no closed form and is evaluated by Gauss-Legendre
+  quadrature between events), describe simulation by thinning, and show
+  with simulations calibrated to shootings and vehicle burglaries what the
+  model can and cannot recover. The main finding is uncomfortable but
+  practical: the dampening term is weakly identified in finite samples.
+  Arrests arrive on roughly the same time scale as the excitation decays,
+  so a plain Hawkes process with retuned parameters mimics the dips
+  arrests cause, and the full model's AIC rarely prefers the extra term
+  unless there are several hundred arrests over years of data. The
+  likelihood is nevertheless well behaved -- a Monte Carlo check confirms
+  the integral matches the expected event count -- and the fitted model
+  supports a counterfactual projection of crimes prevented that a
+  no-dampening model cannot produce. The paper closes with a survey of
+  open city data sources that include arrest information linked to crime
+  incidents, the key data requirement this model imposes and one most
+  open crime data portals do not meet.
+format:
+  pdf:
+    documentclass: article
+    geometry: margin=1in
+    number-sections: true
+  gfm:
+    fig-dpi: 150
+    wrap: none
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{python}
+#| label: setup
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+R = Path("results")
+signed = lambda v, d=2: f"{v:+,.{d}f}"
+num = lambda v, d=3: f"{v:,.{d}f}"
+
+
+def md_table(df, left=1):
+    align = ["left"] * left + ["right"] * (df.shape[1] - left)
+    return df.to_markdown(index=False, disable_numparse=True, colalign=align)
+
+
+fits = pd.read_csv(R / "demo_fits.csv")
+rec = pd.read_csv(R / "demo_recovery.csv")
+fc = pd.read_csv(R / "demo_forecast.csv")
+```
+
+# Introduction
+
+Crime at a place is not a stream of independent events. A shooting
+invites a retaliatory shooting weeks later; a burglar who is not caught
+works through a parking lot one vehicle at a time. The self-exciting
+point process model captures this: each event raises the intensity of
+future events for some decaying period, and the crime rate at time $t$
+is a background rate plus the echo of past events (Mohler, Short,
+Brantingham, Schoenberg, and Tita 2011). Mohler and colleagues showed
+such models fit gang violence in Los Angeles (Mohler et al. 2011),
+produce marked point process hotspot maps that outperform traditional
+kernels for homicide and gun crime in Chicago (Mohler 2014), and that
+prospective policing driven by the model performed no worse (and for
+some comparisons better) than officer-led practice in randomized field
+trials (Mohler et al. 2015).
+
+But contagion cuts both ways. If one event begets more events, an
+interruption should beget fewer. The near-repeat literature gives the
+direct evidence: Wheeler, Riddell, and Haberman (2021) show that when an
+offender in a near-repeat chain is arrested, the probability of a
+subsequent nearby crime falls measurably -- breaking the chain. An
+arrest takes the perpetrator off the street mid-spree, and it can signal
+to affiliates that the response is coming. Standard Hawkes models have
+no way to express this: the arrest is simply one more event that
+happened, and the fitted parameters must silently average over intervals
+in which the chain was running and intervals in which it was cut short.
+
+This paper proposes the simplest expression of the interruption: a
+multiplicative dampening term driven by a second, observed point
+process of arrests. Each arrest adds a unit of *arrest pressure* that
+decays over days to weeks, and the residual self-excitation is
+multiplied by $e^{-\theta H(t)}$, so an arrest in force suppresses the
+follow-on risk carried by recent crimes. The model is deliberately
+minimal -- one new decay rate $\delta$ and one dampening strength
+$\theta$ on top of the familiar Hawkes trio $(\mu, \alpha, \beta)$ --
+and treats the arrest series as given, so its likelihood is the
+ordinary Hawkes likelihood conditional on the arrest path.
+
+The contribution is as much in the diagnosis as in the model.
+Simulations calibrated to two archetypal problems -- retaliatory
+shootings, where arrests are frequent enough to matter, and vehicle
+burglaries, where they rarely are -- show that the dampening term is
+only weakly identified in samples of realistic size. Arrests land where
+crimes land, and on a time scale similar to the decay of excitation, so
+a plain Hawkes process with retuned parameters reproduces nearly the
+same intensity path. The profile likelihood for $\theta$ is flat near
+zero, AIC rarely prefers the full model, and the fitted parameters sit
+on a ridge that trades background rate for excitation. This is a
+concrete, quantified version of the caution Wheeler, Riddell, and
+Haberman (2021) raise for near-repeat analyses: the arrest effect is
+real but hard to see in aggregate event data. At the same time the
+machinery is sound -- a Monte Carlo check confirms the quadrature-based
+likelihood is correctly normalized, and long-run simulation shows the
+estimator moving toward the truth -- so with several years of data and
+enough arrests, the model becomes usable, and it supports a projection
+exercise a plain Hawkes cannot do: forecasting the crimes follow-on
+arrests are expected to prevent.
+
+# Model
+
+## Intensity
+
+Let crimes occur at times $t_1 < \dots < t_n$ and arrests at times
+$a_1 < \dots < a_m$ over an observation window $[0, T]$. The
+self-excitation carried by past crimes is
+
+$$
+E(t) = \sum_{i:\, t_i < t} \alpha \beta\, e^{-\beta (t - t_i)},
+$$
+
+so $\alpha$ is the expected number of offspring crimes per crime (the
+kernel integrates to one), and $\beta$ the decay rate per day. The
+arrest pressure from past arrests is
+
+$$
+H(t) = \sum_{j:\, a_j < t} e^{-\delta (t - a_j)},
+$$
+
+one unit per arrest decaying at rate $\delta$ per day. The dampened
+intensity is
+
+$$
+\lambda(t) = \mu + E(t)\, e^{-\theta H(t)}, \qquad \theta \ge 0.
+$$
+
+Three properties follow directly.
+
+*Interpretation of $\theta$.* At the moment of an arrest, $H$ jumps by
+one and every residual excitation unit is multiplied by
+$e^{-\theta}$. The quantity $100\,(1 - e^{-\theta})$ is the percent
+reduction in the follow-on risk carried by past crimes, per arrest in
+force. With $\theta = 1.2$, one fresh arrest suppresses about 70% of
+the residual excitation; five arrests a week old with $\delta = 1/14$
+leave arrest pressure $H \approx 2.5$ and a suppression factor
+$e^{-3} \approx 0.05$, i.e. the chain is effectively broken.
+
+*Arrest timing is the identifying variation.* An arrest only affects
+crimes *after* it: the arrest's own originating crime is already in
+$E$, so the model expresses that a crime followed shortly by an arrest
+spawns fewer offspring than the same crime without one. This is the
+temporal analogue of the near-repeat result in Wheeler, Riddell, and
+Haberman (2021).
+
+*The dampening is multiplicative on excitation only.* The background
+rate $\mu$ is untouched: arrests suppress the contagion, not the
+ambient crime rate, which keeps $\mu$ interpretable as the
+non-contagious component.
+
+## Likelihood
+
+The arrest series is treated as given (exogenous), and the likelihood is
+the Hawkes likelihood of the crime series conditional on the arrest
+path. Using the standard convention that the density of an event at
+time $t$ evaluates the intensity at its left limit (an event's own jump
+is not included),
+
+$$
+\log L = \sum_{i=1}^{n} \log \lambda(t_i^{-}) - \int_0^T \lambda(s)\, ds.
+$$
+
+On the interval following the $k$-th merged event at time $t_k$, with
+$u = s - t_k$, the state is fully determined by the post-event values
+$(E_k, H_k)$:
+
+$$
+\lambda(s) = \mu + E_k\, e^{-\beta u}\, e^{-\theta H_k e^{-\delta u}}.
+$$
+
+Because the dampening factor is an exponential of a sum of
+exponentials, this has no elementary antiderivative (it is an
+exponential of an exponential). The integral is evaluated by
+Gauss-Legendre quadrature on each inter-event interval: with $q$ nodes
+$x_j \in (-1,1)$ and weights $w_j$ mapped to $[0,1]$ as
+$\tilde x_j = (x_j+1)/2$ and $\tilde w_j = w_j/2$,
+
+$$
+\int_{t_k}^{t_{k+1}} \lambda(s)\, ds \;\approx\; \Delta_k \sum_{j=1}^{q}
+\tilde w_j\, \lambda\!\left(t_k + \tilde x_j \Delta_k\right),
+\qquad \Delta_k = t_{k+1} - t_k.
+$$
+
+Two implementation points matter, in my experience the difference
+between a working likelihood and a subtly wrong one. First, the
+Gauss-Legendre weights on $[-1,1]$ sum to 2, so the change of variables
+to $[0,1]$ must halve them; omitting that doubles the integral and
+biases every fitted rate down by half. Second, the event term uses
+$\lambda(t^-)$ -- the jump $E(t) \to E(t) + \alpha\beta$ at a crime is
+*not* included in that event's own density term -- which must be
+consistent with how the integral treats the post-event state. With
+these in place a direct validation is possible (the validation section
+below): simulate many replicates at fixed parameters, average the
+number of crimes, and compare with $E[n] = \int_0^T \lambda$. They
+agree.
+
+Estimates maximize $\log L$ by L-BFGS-B from multiple starting points,
+with $\alpha$ bounded below 1 for stationarity of the undampened
+process and decay rates bounded to a day scale the quadrature resolves
+(fast spikes below the quadrature resolution are a phantom-likelihood
+hazard: a component decaying in minutes can inflate the integral's
+error invisibly).
+
+## Simulation
+
+Simulation uses Ogata's (1981) thinning. Since the dampening factor is
+at most one, $\mu + E(t)$ dominates the intensity: draw the next
+candidate crime from an exponential with rate $\mu + E$, decay both
+state variables to the candidate time, accept with probability
+$\lambda/(\mu + E)$, and on acceptance add $\alpha\beta$ to $E$.
+Arrests are generated as marks of crimes: each crime is cleared with
+probability $p$ (independent, a scenario parameter), and the arrest
+occurs an exponential lag with mean $\ell$ later, entering the arrest
+stream if it falls in the window. Arrests seeded before the window's
+start (from the observed past, in forecasting) initialize $H(t_0)$
+analytically. The simulator is exactly the data-generating process the
+likelihood assumes, which is what makes the Monte Carlo checks in the
+validation section meaningful.
+
+## What the model buys: crimes prevented
+
+Given fitted parameters, the counterfactual "what if the arrests had
+not happened" intensity is $\lambda^0(t) = \mu + E(t)$, obtained by
+setting $\theta = 0$. The expected crimes prevented over $[s, T]$ is
+
+$$
+\widehat{P} = \int_s^T \big(\lambda^0(u) - \lambda(u)\big)\, du
+= \int_s^T E(u)\, \big(1 - e^{-\theta H(u)}\big)\, du,
+$$
+
+evaluated by the same quadrature. This is the model's operational
+quantity: the running counter of follow-on crimes the arrests appear to
+have prevented, in the same spirit as the running WDD counter Wheeler
+(2024) proposes for CompStat follow-up, but at the event level.
+Simulation-based projection (re-simulating forward from the observed
+state with and without the dampening term) gives the same quantity with
+uncertainty, and is what the demonstration below reports.
+
+# Identification: how hard is the arrest effect to see?
+
+The model adds two parameters, and neither is free of trouble.
+
+## The $\alpha$--$\theta$ confound
+
+Under a plain Hawkes fit ($\theta$ fixed at zero) the fitted stationary
+rate is $\mu/(1-\alpha)$, which must match the observed rate $n/T$.
+When the true process is dampened, its realized rate is lower than the
+undampened $\mu/(1-\alpha)$ would predict, and the plain Hawkes
+reconciles the two by inflating $\alpha$ toward its bound and cutting
+$\mu$. The likelihood ridge runs along exactly this direction: for
+every $\theta$ there is a nearby $(\mu', \alpha', \beta')$ with nearly
+the same likelihood, because arrests cluster in time where crimes
+cluster, and a temporary flattening of the intensity curve is hard to
+attribute.
+
+The confound is sharpest when the arrest kernel's time scale $1/\delta$
+is close to the excitation's $1/\beta$ -- then the dip an arrest
+produces in $\lambda(t)$ has the same shape as the natural decay of a
+burst. It is weakest when arrests are frequent, arrive soon after their
+crimes, and the arrest pressure builds and clears on a distinctly
+different time scale than the excitation kernel. The scenarios below
+are calibrated with that in mind, and the result is still sobering.
+
+## Profile likelihood in finite samples
+
+The demonstration section reports fits to five-year simulated series.
+For the shootings scenario (about 1,140 crimes and 390 arrests over
+five years, true $\theta = 1.2$), the profile likelihood over $\theta$
+-- optimizing $(\mu, \alpha, \beta, \delta)$ at each fixed $\theta$ --
+is essentially flat between $\theta = 0$ and $\theta = 0.5$ and
+declines slowly toward the true value: the maximum likelihood estimate
+sits at or near $\hat\theta = 0$ in most replicates. The Monte Carlo
+validation of the likelihood itself (the validation section) confirms
+this is *identification* failure, not implementation failure: the
+likelihood is correct, the data just do not distinguish the models
+strongly at this sample size.
+
+Two practical consequences follow.
+
+1. *Do not interpret $\hat\theta = 0$ as "no arrest effect."* It is the
+   boundary of a flat ridge, and the shape of the profile likelihood is
+   the honest description of the evidence.
+2. *Design for arrests, not for crimes.* The information about $\theta$
+   scales with the number of arrests and with the contrast between
+   arrest-on and arrest-off periods, not primarily with the number of
+   crimes. A city with 100 shootings a year and a 50% clearance rate
+   yields more information about $\theta$ than a city with 5,000
+   vehicle burglaries and a 5% clearance rate.
+
+# Demonstration on simulated series
+
+## Two scenarios
+
+Two data-generating processes, chosen to bracket the applications
+envisaged, are simulated over five years ($T = 1825$ days):
+
+| Scenario  | $\mu$    | $\alpha$ | $\beta$ | $\theta$ | $\delta$ | $p$ (clearance) | lag $\ell$ (days) |
+|-----------|---------:|---------:|--------:|---------:|---------:|----------------:|------------------:|
+| shootings | 0.6/day  | 0.9      | 1/10    | 1.2      | 1/14     | 0.35            | 5                 |
+| vehburg   | 2.0/day  | 0.5      | 1/21    | 0.8      | 1/30     | 0.15            | 14                |
+
+: Simulated scenarios. Time scales: the shootings' excitation decays
+over about 10 days and arrest pressure over about two weeks; the
+vehicle burglaries' excitation decays over about three weeks, arrest
+pressure over a month, and arrests are three times rarer and arrive
+later.
+
+The shootings scenario is the reciprocal-violence case: high contagion
+($\alpha = 0.9$ means a shooting spawns 0.9 expected follow-ons absent
+dampening), fast decay, and a third of shootings cleared within about a
+week. The vehicle burglary scenario is the spree case: a large
+background rate, slow contagion decay (a spree runs for weeks), and
+rarer, later arrests.
+
+## Fits
+
+```{python}
+#| label: fits-table
+pt = {"Poisson": "Poisson", "Hawkes": "Hawkes", "Full": "Dampened"}
+tab = fits.copy()
+for c in ("mu", "alpha", "beta", "theta", "delta"):
+    tab[c] = tab[c].map(lambda v: f"{v:.3f}")
+tab["model"] = tab["model"].map(pt)
+tab["AIC"] = tab["aic"].map(lambda v: f"{v:.0f}")
+tab = tab[["scenario", "model", "mu", "alpha", "beta", "theta", "delta", "AIC"]]
+print(md_table(tab.rename(columns={"scenario": "Scenario"})))
+```
+
+Table: Fits of the three models to one simulated five-year series per
+scenario (`results/demo_fits.csv`).
+
+![Shootings scenario: fitted intensity with arrest dampening (red) and
+without (blue); gray ticks are crimes, green ticks are
+arrests.](figures/intensity_shootings.png)
+
+![Vehicle burglary scenario: fitted intensity with arrest dampening
+(red) and without (blue); gray ticks are crimes, green ticks are
+arrests.](figures/intensity_vehburg.png)
+
+The pattern in the table is consistent across scenarios. The Poisson
+model is badly misspecified (it ignores the visible clustering). The
+plain Hawkes fits well and drives $\alpha$ toward its stationarity
+bound. The dampened model's maximum likelihood estimate sits at
+$\hat\theta = 0$, reproducing the plain Hawkes fit exactly -- the
+likelihood ridge described above. In the single series shown the
+dampened model pays its extra parameter's AIC penalty and loses.
+
+## Parameter recovery
+
+```{python}
+#| label: recovery-table
+full = rec[rec["model"] == "Full"]
+rows = []
+for scen in ("shootings", "vehburg"):
+    g = full[full["scenario"] == scen]
+    for par in ("mu", "alpha", "beta", "theta", "delta"):
+        rows.append({
+            "Scenario": scen, "Parameter": par,
+            "Est. mean": f"{g[par].mean():.3f}",
+            "Est. sd": f"{g[par].std():.3f}",
+        })
+print(md_table(pd.DataFrame(rows)))
+```
+
+Table: Full-model parameter recovery over five replicates per scenario
+(`results/demo_recovery.csv`).
+
+Recovery is poor for the dampening parameters in replicates of this
+size, for both scenarios, and the mechanism is the ridge: the fitted
+$(\mu, \alpha, \beta)$ slide along the likelihood surface to match the
+observed rate with $\theta \approx 0$. The background rate $\mu$ is the
+parameter most distorted by this trade (it is the direction of the
+ridge). This is the paper's headline caution for applied use.
+
+## Validating the likelihood
+
+```{python}
+#| label: mc-validate
+# Count calibration: 30 replicates at the shootings scenario parameters,
+# compared with the model's expected count (quadrature integral of the
+# intensity over one replicate's arrest path).
+import sys
+sys.path.insert(0, str(Path("src").resolve()))
+from selfdamp import model as m
+
+p = m.Params(0.6, 0.9, 1 / 10, 1.2, 1 / 14)
+rng = np.random.default_rng(7)
+counts = np.array([len(m.simulate(p, 1825.0, 0.35, 5.0, rng)[0])
+                   for _ in range(30)])
+mc_mean, mc_se = counts.mean(), counts.std() / np.sqrt(len(counts))
+
+# Exact quadrature integral for one simulated series.
+c0, a0 = m.simulate(p, 1825.0, 0.35, 5.0, np.random.default_rng(1))
+ev, ty = m._merged(c0, a0)
+is_c = ty == 0
+Eb, Hb, _, E_end, H_end = m._state_scan(ev, ty, p.alpha, p.beta, p.delta)
+starts = np.concatenate([[0.0], ev])
+ends = np.concatenate([ev, [1825.0]])
+dt = ends - starts
+jump_c = np.where(is_c, p.alpha * p.beta, 0.0)
+jump_a = np.where(~is_c, 1.0, 0.0)
+E_after = np.concatenate([Eb + jump_c, [E_end]])
+H_after = np.concatenate([Hb + jump_a, [H_end]])
+x, w = np.polynomial.legendre.leggauss(40)
+xs, ws = 0.5 * (x + 1.0), 0.5 * w
+lam = (p.mu
+       + E_after[:, None] * np.exp(-p.beta * dt[:, None] * xs[None, :])
+         * np.exp(-p.theta * H_after[:, None]
+                  * np.exp(-p.delta * dt[:, None] * xs[None, :])))
+mc_int = float(np.sum(dt[:, None] * lam * ws[None, :]))
+```
+
+*Count calibration.* Thirty replicates simulated at the shootings
+parameters average
+`{python} f"{mc_mean:.1f} \u00b1 {mc_se:.1f}"` crimes over five years,
+against the likelihood's expected count
+$\int_0^T \lambda = $ `{python} f"{mc_int:,.1f}"` at the same
+parameters. The agreement (within one Monte Carlo standard error)
+confirms the quadrature integral is correctly normalized -- and that
+the common half-weight omission (which would give
+`{python} f"{2 * mc_int:,.1f}"`) is a real hazard, not a technicality.
+
+*Asymptotic consistency.* A single series simulated ten times longer
+($T = 5000$ days, about 3,200 crimes, 1,050 arrests) and fitted moves
+toward the truth: $\hat\mu$ reaches 0.59 (true 0.6) and $\hat\theta$
+rises from 0 to 0.30 (true 1.2). The estimator is consistent; the
+finite-sample problem is one of information, not persistent bias.
+
+## Forecasting crimes prevented
+
+![Cumulative crimes in the 325 days after day 1500: the fitted dampened
+model's simulation (red), the same fitted parameters with the arrest
+term switched off (dashed orange), and the observed series
+(dots).](figures/forecast.png)
+
+```{python}
+#| label: forecast-nums
+rows = []
+for scen in ("shootings", "vehburg"):
+    q = fc[(fc["scenario"] == scen) & (fc["day"] == fc["day"].max())].iloc[0]
+    rows.append({
+        "Scenario": scen,
+        "Observed": f"{q['observed']:.0f}",
+        "Dampened model": f"{q['dampened']:.0f}",
+        "No-dampening counterfactual": f"{q['no_dampening']:.0f}",
+    })
+print(md_table(pd.DataFrame(rows)))
+```
+
+Table: Cumulative crimes 325 days after the forecast split
+(`results/demo_forecast.csv`).
+
+Because the example series' fitted $\hat\theta = 0$, the two
+projections in the table differ only through simulation noise -- an
+honest picture of what the identified model can currently support: when
+the data cannot separate the arrest effect, the counterfactual
+projection inherits the ambiguity. The counterfactual machinery itself
+(forecasting from the seeded state with $\theta$ on and off) is the
+deliverable an agency would want once a well-identified fit is
+available, e.g. by pooling series across cities or beats.
+
+# Data: where arrests are (and are not) in open data
+
+The model's binding data requirement is a link from each crime to the
+date (not just the fact) of an arrest for it. Most open crime portals
+publish incidents only, with at best a current clearance *flag* and no
+date. This section surveys, from general knowledge of the portals
+(verify columns and current field names before coding -- open data
+portals revise schemas), the sources that come closest, and what each
+can and cannot support.
+
+## Cities with arrest information
+
+**Chicago** (data.cityofchicago.org). The flagship example. *Crimes --
+2001 to Present* is incident-level and includes a boolean `Arrest`
+field plus `Updated On`, which changes when the record's status
+changes; an incident whose `Updated On` moves later than its report
+date in conjunction with the arrest flag turning true is the practical
+signal that an arrest happened between the two dates. The separate
+*Shooting victims* dataset can be joined to the crimes dataset by case
+number. This supports both demonstrations: shootings (via the join) and
+theft-from-vehicle (IUCR-filtered classifications) directly. Caveat:
+the arrest flag is a current snapshot, so arrest timing must be
+inferred from `Updated On`, and arrests occurring after the data's last
+refresh are right-censored.
+
+**New Orleans** (data.nola.gov). *NOPD Items* is the rare public
+dataset with offender-level arrest information: each item lists
+offenders with an `Offender Status` (e.g. arrested/apprehended) and
+charges. Its non-fatal shootings (aggravated battery by gunfire) make
+it the best open source for a shootings demonstration with arrest
+linkage. Caveat: offender-level records give *whether* an offender was
+arrested; the exact field holding the arrest date should be checked in
+the current schema.
+
+**Los Angeles** (data.lacity.org). *Crime Data from 2020 to Present*
+includes a `Status Desc` field with values such as "Adult Arrest" and
+"Juvenile Arrest" -- an incident-level clearance status -- and its
+crime coding includes burglary from vehicle. Caveat: as with Chicago
+the status is current, not dated; and it reflects whether *an* arrest
+was made, not which of possibly several offenders.
+
+**San Francisco** (data.sfgov.org). *Police Department Incident Reports
+2018 to Present* includes a `Resolution` field whose values include
+"Cleared, Adult Arrest". Vehicle burglary (larceny theft from vehicle)
+is high volume with a low clearance rate, which makes it the realistic
+low-information scenario -- a useful honesty test for whether the model
+can detect anything at all.
+
+## Cities without arrest information
+
+**New York City** (data.cityofnewyork.us). The *NYPD Shooting Incident*
+data is excellent for event-level analysis but carries no arrest field;
+the complaint-level *NYPD Complaint Data* likewise has no arrest or
+clearance linkage. NYC can support the pure Hawkes demonstrations but
+not the dampening term.
+
+**Philadelphia, Seattle, most others.** Incident datasets with no
+clearance or arrest fields; the model reduces to a plain Hawkes there.
+
+## Practical notes for any source
+
+*Clearance flags are snapshots.* Nearly every portal updates the flag
+in place. To time arrests, either (a) use fields that change on update
+(Chicago's `Updated On`), (b) archive periodic snapshots yourself and
+diff them -- the robust general solution, (c) use offender-level
+records where the arrest status is intrinsic (New Orleans), or (d)
+treat clearance as known at end-of-study and accept the censoring,
+which biases $\hat\theta$ toward zero late in the window.
+
+*Clearance is not conviction and not the right arrest.* An incident can
+be cleared by arresting someone who did not commit it, and a spree
+offender's arrest may be recorded under a different incident than the
+one that ends the spree. The model's $\theta$ should therefore be read
+as the effect of *clearance events*, the operational object a police
+department controls, rather than of incapacitating the true offender.
+
+*Right-censoring.* Arrests lag their crimes by days to months. Fit on a
+window that ends well before the data's end so that arrests for late
+crimes have had time to occur, or model the lag explicitly.
+
+*Aggregation helps only if arrests are frequent.* At city scale the
+identification problem above remains; pooling across beats or cities
+with a common $\theta$ is the natural extension and multiplies the
+arrest information without multiplying the parameters.
+
+# Conclusion
+
+The model proposed here is the minimal arrest-aware extension of the
+self-exciting crime model: one multiplicative dampening factor on the
+residual excitation, driven by an observed arrest stream. Its
+likelihood is implementable to machine precision (Gauss-Legendre
+between events, with the change-of-variables weight factor), its
+simulator is the standard thinning algorithm with arrests as marks, and
+its counterfactual -- crimes the arrests prevented -- is the quantity
+both researchers and command staff actually want.
+
+The demonstration's central lesson is about information, not
+computation. Arrests are endogenous to crime in time and place, arrive
+on a time scale close to the excitation decay, and are outnumbered by
+their crimes; the dampening parameter consequently rides a likelihood
+ridge that a plain Hawkes fit walks right up. The practical program
+this paper suggests is to treat arrest-dampening models as design
+problems: choose cities and crime types where clearance is frequent and
+prompt (shootings in cities like New Orleans or Chicago, not retail
+burglary anywhere), pool across units, and report profile likelihoods
+rather than point estimates for $\theta$. The near-repeat evidence
+(Wheeler, Riddell, and Haberman 2021) says the effect is there; the
+models just need enough arrests to see it.
+
+# References
+
+Hawkes, Alan G. 1971. "Spectra of Some Self-Exciting and Mutually
+Exciting Point Processes." *Biometrika* 58 (1): 83--90.
+https://doi.org/10.1093/biomet/58.1.83.
+
+Lewis, Peter A. W., and George O. Mohler. 2012. "A Nonparametric EM
+Algorithm for Multiscale Hawkes Processes." *Journal of Nonparametric
+Statistics* 1 (1): 1--20. https://doi.org/10.1214/11-JNS003.
+
+Mohler, George O. 2014. "Marked Point Process Hotspot Maps of Homicide
+and Gun Crime Predictions in Chicago." *International Journal of
+Forecasting* 30 (3): 491--497.
+https://doi.org/10.1016/j.ijforecast.2014.01.003.
+
+Mohler, George O., Martin B. Short, P. Jeffrey Brantingham, Frederic
+Paik Schoenberg, and George E. Tita. 2011. "Self-Exciting Point Process
+Modeling of Crime." *Journal of the American Statistical Association*
+106 (493): 100--108. https://doi.org/10.1198/jasa.2011.ap09546.
+
+Mohler, George O., Martin B. Short, Sean Malinowski, Mark D. Johnson,
+George E. Tita, Andrea L. Bertozzi, and P. Jeffrey Brantingham. 2015.
+"Randomized Controlled Field Trials of Predictive Policing." *Journal
+of the American Statistical Association* 110 (512): 1399--1411.
+https://doi.org/10.1080/01621459.2015.1057767.
+
+Ogata, Yosihiko. 1981. "On Lewis' Simulation Method for Point
+Processes." *IEEE Transactions on Information Theory* 27 (1): 23--30.
+https://doi.org/10.1109/TIT.1981.1056305.
+
+Wheeler, Andrew P. 2024. "CompStat and Counterfactuals." *CRIME
+De-Coder* blog. https://crimede-coder.com/blogposts/2024/CompstatCounter.
+
+Wheeler, Andrew P., Jordan R. Riddell, and Cory P. Haberman. 2021.
+"Breaking the Chain: How Arrests Reduce the Probability of Near Repeat
+Crimes." *Criminal Justice Review* 46 (2): 236--258.
+https://doi.org/10.1177/0734016821999707.

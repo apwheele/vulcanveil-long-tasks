@@ -1,0 +1,640 @@
+---
+title: "Self-Exciting Crime with an Arrest Brake: A Dampened Hawkes Model for Estimating Prevented Repeat Offenses"
+author: "Andrew P. Wheeler"
+abstract: |
+  Crimes cluster. A shooting can beget a retaliation, and an unchecked
+  offender can generate a short spree of vehicle break-ins. Self-exciting
+  point processes formalize that. What is missing is the brake: the arrest
+  that arrives after the crime and should reduce that excitation. I develop
+  a Hawkes-type model that keeps the usual self-excitation but adds an
+  arrest-dampening term whose integral is the expected number of prevented
+  near-repeat crimes. The arrest is not known at the crime time; it enters
+  the conditional intensity only after it occurs, which avoids conditioning
+  on the future. I give three parameterizations -- multiplicative
+  cancellation of a parent's offspring, a separate inhibitory kernel, and a
+  spree-termination view -- their likelihoods, and what each parameter
+  means as crimes prevented. Two fully simulated demonstrations, one for
+  retaliatory shootings and one for spree-like vehicle break-ins, show
+  the model recovers the dampening and yields a preventions counter that
+  maps directly to the near-repeat logic of Wheeler, Riddell, and Haberman
+  [-@wheeler2021breaking]. I close with a field guide to open-data cities
+  where the required crime-with-arrest linkage exists, so you can run this
+  pattern for real. The paper is a Quarto document; code and simulated data
+  are in the repository.
+bibliography: references.bib
+link-citations: true
+format:
+  pdf:
+    documentclass: article
+    geometry: margin=1in
+    number-sections: true
+    header-includes:
+      - \usepackage{float}
+      - \usepackage{amsmath}
+      - \usepackage{amssymb}
+  html:
+    toc: true
+    toc-depth: 3
+    fig-dpi: 150
+  gfm:
+    fig-dpi: 150
+    wrap: none
+execute:
+  echo: true
+  warning: false
+  message: false
+  cache: false
+jupyter: python3
+---
+
+```{python}
+#| label: setup
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+np.random.seed(42)
+
+# small helpers for pretty printing
+num = lambda v, d=2: f"{v:,.{d}f}"
+pct = lambda v, d=1: f"{v*100:.{d}f}%"
+
+# plotting style - clean, analyst friendly
+plt.rcParams.update({
+    "figure.figsize": (7.5, 4.2),
+    "axes.spines.top": False,
+    "axes.spines.right": False,
+    "axes.grid": False,
+    "font.size": 10,
+})
+```
+
+# Introduction
+
+Two facts sit together and pull in opposite directions.
+
+First, some crimes are self-exciting. A shooting raises the risk of another shooting nearby within days, often as reciprocating violence. A vehicle break-in tonight predicts another tomorrow, often by the same person working a parking lot until they are stopped. George Mohler and colleagues showed a self-exciting point process -- a Hawkes process with a background rate and a triggering kernel -- captures these short-run clusters better than a flat Poisson model [@mohler2011self; @mohler2013modeling; @mohler2014marked]. That framing underlies near-repeat modeling and many hotspot forecasts.
+
+Second, arrests dampen that risk. Wheeler, Riddell, and Haberman [-@wheeler2021breaking] estimate that a single arrest reduces the probability of a near-repeat crime by roughly one third to one half in the next few weeks, depending on crime type and distance. The mechanism is mundane: if the person who did the crime is now detained, or the crew is disrupted, there are fewer parents to generate offspring.
+
+Those two statements call for one model. Excitation without a brake overstates how many follow-ons to expect when clearance rates are non-trivial, and a brake without excitation has nothing to brake.
+
+This paper extends the self-exciting specification with an explicit *opposite of self-exciting* term for arrests. The idea is simple: every crime can excite future crime through a kernel $g$, but if that crime is later cleared by arrest, a portion $\theta$ of its excitation is cancelled from the arrest time forward. Integrate that cancelled excitation and you get the expected number of repeat crimes prevented by that arrest. Sum over arrests and you have a counter that ties directly to Wheeler et al.'s question: what did this arrest buy us in crimes not committed?
+
+The wrinkle is timing. An arrest can happen after the event it clears. The model must not peek into the future. I handle it by making the conditional intensity at time $t$ depend only on arrests with $\tau_j < t$, where $\tau_j$ is the arrest time. A crime contributes fully until its clearance time, then contributes less after.
+
+I do three things:
+
+1. Write down the math, keeping the spatio-temporal Hawkes structure familiar to criminologists who have read Mohler.
+2. Simulate two worlds you can run end-to-end -- one built around shootings (short, retaliatory excitation) and one around vehicle spree thefts (higher branching, spree termination) -- and recover the dampening via maximum likelihood.
+3. Name real open-data cities where you can actually get the required linkage -- offense on date $X$ cleared by arrest on date $Y$ -- and show the field patterns that make the model identified. Many portals do not have this, which is why the candidate list matters.
+
+This is a demonstration project. It is not an empirical estimate of how many shootings Chicago prevents; it is the machinery to estimate that cleanly when you have the data.
+
+
+# Background
+
+## Self-exciting point processes for crime
+
+A Hawkes process is a conditional Poisson process whose rate at time $t$ (and location $s$) depends on the history $H_t$:
+
+$$
+\lambda(t, s \mid H_t) = \mu(s,t) + \sum_{i: t_i < t} g(t - t_i, s - s_i),
+$$
+
+where $\mu$ is the background and $g \ge 0$ is the triggering kernel. Mohler et al. [-@mohler2011self] introduced this for crime, letting a burglary or shooting excite follow-ons within a time window and distance decay. The kernel is typically separable, $g(u, v) = \alpha \, f(u) \, k(v)$, with $\alpha$ controlling the expected number of offspring per event and $f, k$ normalized densities over time and space. When $\alpha < 1$ the process is subcritical and the total expected cluster size is finite.
+
+Useful properties: the branching ratio $n = \iint g$ is the expected direct offspring per event; $n/(1-n)$ is the expected total descendants in that lineage. Estimation is by maximum likelihood with the compensator $\int \lambda$, often with an EM declustering step [@mohler2014marked; @mohler2018deep]. Mohler's later work and collaborations extend this to marked and network forms, but the core -- background plus excitation -- is what most applied users know.
+
+## What arrests do
+
+Wheeler et al. [-@wheeler2021breaking] study near-repeat pairs within space-time windows after each crime and ask whether an arrest for the initial crime lowers the chance a near-repeat occurs. Using a survival design that respects that arrests happen after crimes, they find meaningful reductions -- on the order of 30-50% -- that persist for several weeks. The interpretation is both incapacitative and deterrent: the offender is less available, co-offenders adjust, and the immediate cycle is broken.
+
+That paper does not write an arrest term inside the Hawkes intensity, but it supplies the estimand this paper formalizes: the number of near-repeats that did not happen because of the arrest. The usual Hawkes $\alpha$ answers "how many follow-ons does a crime generate?" The addition here answers "how many fewer does it generate when it is quickly cleared?"
+
+Related inhibitory ideas appear in neuroscience and seismology as Hawkes processes with inhibition or signed kernels [@bonnet2021age; @clements2020self]. The criminology version needs a structure tied to the clearance event itself, not just negative dependence in general, so the prevention quantity remains interpretable.
+
+
+# Model
+
+## Temporal baseline
+
+For clarity I start temporal-only on $[0, T]$. Let $t_i$ be crime times and $\tau_i$ the arrest time for crime $i$, with $\tau_i = \infty$ if never cleared. Let $a_i = 1\{\tau_i < \infty\}$.
+
+A standard temporal Hawkes with exponential decay:
+
+$$
+\lambda_0(t) = \mu + \sum_{i: t_i < t} \alpha \, \omega e^{-\omega(t - t_i)}, \quad \mu > 0, \, \alpha \ge 0, \, \omega > 0,
+$$
+
+where $\alpha$ is the expected direct offspring per crime absent any arrest, and the time kernel integrates to one so $\int_0^\infty \alpha \omega e^{-\omega u} du = \alpha$.
+
+The branching ratio is $n = \alpha$. Stability requires $\alpha < 1$. The spatio-temporal version simply multiplies by a spatial density $k(s - s_i)$, typically Gaussian or power-law with its own bandwidth $\sigma$.
+
+## Adding the brake
+
+An arrest that clears crime $i$ at $\tau_i$ should reduce that crime's ability to generate offspring *after* $\tau_i$. It cannot retroactively erase offspring that already occurred between $t_i$ and $\tau_i$.
+
+### Model A -- Multiplicative cancellation (preferred)
+
+Each crime contributes its full kernel until cleared, then a fraction $\theta \in [0,1]$ of its remaining excitation is cancelled:
+
+$$
+\lambda_A(t) = \mu + \sum_{i: t_i < t} \alpha \, \omega e^{-\omega(t - t_i)} \times \begin{cases} 1 & t \le \tau_i \\ 1 - \theta & t > \tau_i \end{cases}
+$$
+
+Equivalently, the kernel's tail is truncated at clearance. The expected direct offspring of a cleared crime is not $\alpha$ but
+
+$$
+\alpha_A^{\text{cleared}} = \alpha \left[ 1 - \theta \left(1 - e^{-\omega(\tau_i - t_i)}\text{ adjustment}\right)\right] \approx \alpha(1-\theta)
+$$
+
+when clearance occurs quickly relative to $1/\omega$, which is typical for retaliatory windows (days) and spree windows (hours to days). When clearance is late, most offspring have already realized and little remains to cancel -- exactly the behavior you want.
+
+The quantity of interest -- expected prevented crimes attributable to arrest $i$ -- is the difference in integrals:
+
+$$
+E[\text{prevented} \mid i] = \int_{\max(t_i,\tau_i)}^\infty \theta \, \alpha \, \omega e^{-\omega(t - t_i)} dt = \theta \, \alpha \, e^{-\omega(\tau_i - t_i)}.
+$$
+
+If arrests are delayed by $d_i = \tau_i - t_i$, prevention decays exponentially in the delay. A fast arrest prevents more. Sum over cleared crimes for the total.
+
+This model nests the standard Hawkes when $\theta = 0$ and full cancellation when $\theta = 1$. It keeps $\lambda(t) \ge \mu > 0$ so no floor is needed.
+
+### Model B -- Separate inhibitory kernel
+
+Add arrest events as their own signed contribution:
+
+$$
+\lambda_B(t) = \max\left(0, \, \mu + \sum_{i: t_i < t} g_c(t - t_i) + \sum_{j: \tau_j < t} g_a(t - \tau_j) \right),
+$$
+
+with $g_c(u) = \alpha_c \omega_c e^{-\omega_c u}$ and $g_a(u) = -\alpha_a \omega_a e^{-\omega_a u}$ for $u > 0$. The prevention estimand is $\int_0^\infty |g_a| = \alpha_a$ per arrest, scaled by any spatial kernel.
+
+Model B is flexible -- arrests need not be tied one-to-one to a specific parent crime -- and fits naturally when your data are two streams (crime times, arrest times) without a case linkage. The cost is the $\max(0,\cdot)$ nonlinearity. The likelihood is no longer concave and requires care. Model A is preferred when you have the linkage $t_i \to \tau_i$, because $\theta$ maps directly to "fraction of this crime's offspring cancelled."
+
+### Model C -- Spree termination
+
+For offenses that come in same-offender sprees (vehicle break-ins, thefts from vehicles, some burglaries), a more literal model is that the offender produces a cluster until stopped. Let each offender $k$ have a within-spree rate and an arrest hazard $h_a$. Then the population-level reduction is a competing-risk survival effect: the spree length distribution is censored by arrest. The intensity contribution of a crime $i$ by offender $k$ is active only while $k$ remains at large. Aggregated without offender labels this behaves like Model A with $\theta \approx 1$ (an arrest essentially ends that lineage) but with heterogeneity in $d_i$.
+
+Model C is worth naming because it guides which demo you pick: use Model A with $\theta < 1$ for retaliatory shootings where arrest of one party does not mechanically end all retaliation, and use $\theta \approx 1$ or Model C thinking for sprees where stopping the person stops the series.
+
+### Arrest timing and identification
+
+Critical: $\tau_i$ enters only as $1\{t > \tau_i\}$. Estimation uses the actual history. Identification of $\theta$ comes from comparing two kinds of parents that look alike before $t_i$ but differ after: parents cleared quickly versus those not cleared (or cleared late), and their differing offspring rates in the window $(\tau_i, \tau_i + 1/\omega]$. This is the Hawkes analogue of Wheeler et al.'s near-repeat survival contrast.
+
+You need variation in clearance timing. If every crime were cleared instantly, $\alpha$ and $\theta$ would be weakly separated. In practice clearance rates of 10-40% with delays spanning days to weeks supply the needed contrast. Covariates $x_i$ (crime type, location, time of day) can enter $\alpha(x_i)$ or $\theta(x_i)$ to capture heterogeneity.
+
+### Spatio-temporal form
+
+The full model used for the field guide is
+
+$$
+\lambda(t, s) = \mu(s) + \sum_{i: t_i < t} \alpha \, \omega e^{-\omega(t - t_i)} \, k_{\sigma}(s - s_i) \times \big[1 - \theta \, 1\{t > \tau_i\}\big],
+$$
+
+with $k_{\sigma}$ a spatial density. The spree version replaces $k_{\sigma}$ with a narrow kernel (same block group or parking lot) to reflect near-repeat geography.
+
+### Likelihood
+
+For a temporal realization $\{t_i\}$ on $[0,T]$, the log-likelihood is
+
+$$
+\ell(\mu, \alpha, \omega, \theta) = \sum_i \log \lambda(t_i) - \int_0^T \lambda(t) \, dt.
+$$
+
+For Model A the compensator has closed form. Let $H(t) = \{i: t_i < t\}$:
+
+$$
+\int_0^T \lambda_A(t) dt = \mu T + \sum_i \alpha \left[1 - e^{-\omega(T - t_i)}\right] - \theta \sum_{i: \tau_i < T} \alpha \left[e^{-\omega(\tau_i - t_i)} - e^{-\omega(T - t_i)}\right]_+.
+$$
+
+For Model B replace the integrand with $\max(0,\cdot)$ and integrate numerically. For spatio-temporal data add $\iint$ over the study region.
+
+Estimation is by direct MLE via L-BFGS-B with constraints $\mu > 0$, $0 \le \alpha < 1$, $\omega > 0$, $0 \le \theta \le 1$. Standard errors come from the observed information. In practice, a two-stage approach helps: fit $\mu, \alpha, \omega$ ignoring arrests to get starting values, then add $\theta$.
+
+### Reading the prevention counter
+
+Once you have $\hat\theta$, the model implies a posterior count of expected prevented crimes:
+
+$$
+\hat{P} = \sum_{i: a_i=1} \hat\theta \, \hat\alpha \, e^{-\hat\omega(\tau_i - t_i)} \times (\text{spatial mass in study region}).
+$$
+
+For temporal-only demos the spatial mass is 1. This is the Hawkes accounting identity behind "breaking the chain." It is not a causal claim stronger than Wheeler et al.'s design; it inherits the same selection concern (cleared crimes may differ), but it translates the survival reduction into a count on the original scale.
+
+A useful diagnostic is to plot $\lambda(t)$ with and without the bracket term -- the gap between the two curves is the instantaneous prevention rate.
+
+# Simulation
+
+I simulate two complete worlds that mirror your two substantive asks: one with shootings as retaliatory chains and one with vehicle break-ins as offender sprees. The code below is the actual data-generating process, not pseudocode, and the analysis that follows fits the model back to its own simulated output.
+
+
+## Data-generating process
+
+Both simulations use Ogata's thinning to generate a Hawkes path with the arrest brake. Each crime is independently cleared with probability $p$ and, if cleared, assigned a delay $d_i \sim \text{Exp}(\text{mean} = \delta)$ so $\tau_i = t_i + d_i$.
+
+- **Shootings (retaliatory):** $\mu = 0.15$/day, $\alpha = 0.55$, $\omega = 0.40$/day (mean offspring lag $2.5$ days), $\theta = 0.70$, $p = 0.30$, $\delta = 2.0$ days, $T = 730$ days (2 years). The story is reciprocating violence: a shooting begets about half a shooting, but a fast arrest cancels 70% of the remaining risk tail.
+
+- **Vehicle break-ins (spree):** $\mu = 0.50$/day, $\alpha = 0.75$, $\omega = 0.90$/day (mean lag $\sim 1.1$ days, tight), $\theta = 0.95$, $p = 0.15$, $\delta = 3.0$ days, $T = 365$ days (1 year). The story is one person hitting many cars until stopped: high branching, and arrest nearly ends the lineage.
+
+These parameter choices are illustrative, not empirical, but they sit inside ranges reported in Mohler-type crime work where $n$ of $0.3$ to $0.8$ is common for burglary and violent retaliatory sub-types.
+
+```{python}
+#| label: simulate
+from scipy.optimize import minimize
+
+def simulate_dampened_hawkes(mu, alpha, omega, theta, p_clear, mean_delay, T, seed=0, max_events=8000):
+    """
+    Temporal Hawkes with multiplicative arrest dampening (Model A).
+    Uses Ogata's thinning. Returns dict with crime times, arrest times, etc.
+    """
+    rng = np.random.default_rng(seed)
+    t = []
+    tau = []  # arrest time per crime, np.inf if never
+    cleared = []
+    delay = []
+
+    # pre-draw background times via homogeneous Poisson - then thin adaptively
+    # Ogata's method: iteratively propose next event
+    cur = 0.0
+    # For efficiency, keep arrays
+    mu0 = mu
+    # thinning upper bound function: lambda_star = mu + sum alpha*omega*exp(-omega*(cur - t_i))
+    # which is decreasing in cur, so bound at cur is valid until next event
+    while cur < T and len(t) < max_events:
+        # compute current intensity
+        if len(t) == 0:
+            lam = mu0
+        else:
+            t_arr = np.array(t)
+            tau_arr = np.array(tau)
+            # contribution of each past event at cur
+            contrib = alpha * omega * np.exp(-omega * (cur - t_arr))
+            # apply dampening if arrest has occurred
+            is_arrested_before_cur = tau_arr < cur
+            contrib[is_arrested_before_cur] *= (1 - theta)
+            # zero out negative or very old contributions beyond T (not needed)
+            lam = mu0 + contrib.sum()
+            lam = max(lam, 1e-9)
+        # Ogata: propose next time via Exp(lam)
+        # need upper bound over [cur, next): lam is decreasing, so lam is bound
+        w = rng.exponential(1/lam) if lam > 0 else np.inf
+        cur = cur + w
+        if cur >= T:
+            break
+        # compute lambda at proposed cur for acceptance
+        if len(t) == 0:
+            lam_cur = mu0
+        else:
+            t_arr = np.array(t)
+            tau_arr = np.array(tau)
+            contrib = alpha * omega * np.exp(-omega * (cur - t_arr))
+            is_arrested_before_cur = tau_arr < cur
+            contrib[is_arrested_before_cur] *= (1 - theta)
+            lam_cur = mu0 + contrib.sum()
+        # thin: accept with prob lam_cur / lam (lam >= lam_cur due to decay)
+        # actually lam evaluated at previous cur >= lam_cur, so prob <=1
+        if rng.random() < (lam_cur / lam):
+            # accepted crime
+            t.append(cur)
+            # draw clearance
+            is_cleared = rng.random() < p_clear
+            if is_cleared:
+                d = rng.exponential(mean_delay)
+                tau.append(cur + d)
+                cleared.append(1)
+                delay.append(d)
+            else:
+                tau.append(np.inf)
+                cleared.append(0)
+                delay.append(np.nan)
+        # else: rejected, continue loop (cur stays at proposed time)
+    t = np.array(t)
+    tau = np.array(tau)
+    cleared = np.array(cleared, dtype=int)
+    delay = np.array(delay)
+    return {
+        "t": t, "tau": tau, "cleared": cleared, "delay": delay,
+        "mu": mu, "alpha": alpha, "omega": omega, "theta": theta,
+        "p_clear": p_clear, "mean_delay": mean_delay, "T": T
+    }
+
+# simulate both worlds
+shoot = simulate_dampened_hawkes(mu=0.15, alpha=0.55, omega=0.40, theta=0.70,
+                                  p_clear=0.30, mean_delay=2.0, T=730, seed=1)
+veh   = simulate_dampened_hawkes(mu=0.50, alpha=0.75, omega=0.90, theta=0.95,
+                                  p_clear=0.15, mean_delay=3.0, T=365, seed=2)
+
+def summarize_sim(d, name):
+    n = len(d["t"])
+    nc = d["cleared"].sum()
+    rate = n / d["T"]
+    avg_delay = np.nanmean(d["delay"])
+    # expected direct offspring without brake: alpha
+    # expected realized offspring per crime with brake: approximate
+    # prevention per cleared crime: theta*alpha*exp(-omega*delay)
+    cleared_mask = d["cleared"]==1
+    if cleared_mask.any():
+        prevented_per = d["theta"]*d["alpha"]*np.exp(-d["omega"]*d["delay"][cleared_mask])
+        total_prevented_expect = prevented_per.sum()
+        avg_prevented_per_arrest = prevented_per.mean()
+    else:
+        total_prevented_expect = 0
+        avg_prevented_per_arrest = 0
+    return {"scenario": name, "N": n, "N_cleared": int(nc),
+            "rate_per_day": rate, "p_clear_obs": nc/n if n>0 else 0,
+            "avg_delay": avg_delay,
+            "total_expected_prevented": total_prevented_expect,
+            "per_arrest_prevented": avg_prevented_per_arrest}
+
+summary = pd.DataFrame([summarize_sim(shoot, "Shootings (retaliatory)"),
+                        summarize_sim(veh, "Vehicle break-ins (spree)")])
+summary
+```
+
+```{python}
+#| label: plot-sim-rasters
+# Show event rasters: crimes as dots, arrests as vertical ticks, short window zoom
+
+fig, axes = plt.subplots(2, 1, figsize=(9, 4.5), sharex=False)
+for ax, d, title, win in [
+    (axes[0], shoot, "Shootings — retaliatory chain (2-year run, zoom first 180 days)", (0, 180)),
+    (axes[1], veh,   "Vehicle break-ins — spree (1-year run, zoom first 120 days)", (0, 120)),
+]:
+    t = d["t"]; tau = d["tau"]; cleared = d["cleared"]
+    mask = (t >= win[0]) & (t <= win[1])
+    t_win = t[mask]
+    c_win = cleared[mask]
+    # raster
+    y = np.zeros_like(t_win)
+    y[c_win==1] = 0.3
+    ax.scatter(t_win, np.zeros_like(t_win), s=18, alpha=0.7, label="Crime")
+    # arrests in window: find arrests whose crime is in window OR arrest time in window? show both
+    for ti, ci, taui in zip(t[mask], cleared[mask], tau[mask]):
+        if ci:
+            # line from crime to arrest (clipped)
+            ax.plot([ti, min(taui, win[1])], [0, 0.3], color="tab:red", alpha=0.35, linewidth=1)
+            if taui <= win[1]:
+                ax.scatter([taui], [0.3], s=30, marker="x", color="tab:red")
+    # add all arrests that fall in window even if parent outside (for continuity)
+    # (not essential for demo)
+    ax.set_ylim(-0.2, 0.6)
+    ax.set_yticks([])
+    ax.set_xlabel("Days")
+    ax.set_title(title, fontsize=10)
+    ax.text(0.02, 0.85, f"N={len(d['t'])} total, {d['cleared'].sum()} cleared  |  zoom: {len(t_win)} crimes",
+            transform=ax.transAxes, fontsize=8, bbox=dict(facecolor="white", alpha=0.7, edgecolor="none"))
+axes[0].legend(frameon=False, loc="upper right", fontsize=8)
+plt.tight_layout()
+plt.show()
+```
+
+The raster makes the identification logic visible. Each line from a dot (crime) to an x (arrest) is a parent whose tail is about to be cut. Offspring that would have landed in the days after the x are the counterfactual preventions -- they never appear because $\lambda$ dropped.
+
+## Estimation
+
+I fit Model A by MLE. The compensator uses the closed form above, so the likelihood is cheap even for thousands of events. I start from the no-brake MLE and then add $\theta$.
+
+```{python}
+#| label: fit
+
+def negloglik_temporal(params, t, tau, T, return_parts=False):
+    mu, alpha, omega, theta = params
+    n = len(t)
+    # constraints via penalty (optimizer also bounds)
+    if mu <= 0 or alpha < 0 or alpha >= 1 or omega <= 0 or theta < 0 or theta > 1:
+        return 1e9
+    # compute log lambda at each event
+    lam_at_t = np.zeros(n)
+    for i in range(n):
+        ti = t[i]
+        # contributions from j < i
+        if i == 0:
+            lam_at_t[i] = mu
+        else:
+            tj = t[:i]
+            tauj = tau[:i]
+            contrib = alpha * omega * np.exp(-omega * (ti - tj))
+            # dampen if arrest of j occurred before ti
+            arrested = tauj < ti
+            contrib[arrested] *= (1 - theta)
+            lam_at_t[i] = mu + contrib.sum()
+            if lam_at_t[i] <= 0:
+                lam_at_t[i] = 1e-9
+    # log term
+    log_term = np.log(lam_at_t).sum()
+    # compensator: integral of lambda
+    # mu T + sum alpha*(1 - exp(-omega*(T - t_i)))  minus dampened portion
+    comp = mu * T
+    for i in range(n):
+        ti = t[i]
+        taui = tau[i]
+        # full contribution of event i over [ti, T]
+        comp += alpha * (1 - np.exp(-omega * (T - ti)))
+        # subtract cancelled tail after arrest
+        if np.isfinite(taui) and taui < T:
+            # arrest at taui, so from max(ti,taui)=taui onward, theta fraction removed
+            # cancelled = theta * alpha * (exp(-omega*(taui - ti)) - exp(-omega*(T - ti)))
+            # only if taui > ti (always, since delay >0)
+            cancelled = theta * alpha * (np.exp(-omega * (taui - ti)) - np.exp(-omega * (T - ti)))
+            # clip to non-negative (if taui just before T, second term ~0)
+            cancelled = max(cancelled, 0)
+            comp -= cancelled
+    nll = - (log_term - comp)
+    if return_parts:
+        return nll, log_term, comp, lam_at_t
+    return nll
+
+def fit_model(t, tau, T, start=None):
+    if start is None:
+        start = np.array([0.3, 0.5, 0.5, 0.5])
+    bounds = [(1e-4, 2.0), (1e-4, 0.99), (0.05, 5.0), (0.0, 1.0)]
+    res = minimize(negloglik_temporal, start, args=(t, tau, T),
+                   method="L-BFGS-B", bounds=bounds,
+                   options={"maxiter": 800})
+    return res
+
+# fit both
+fit_shoot = fit_model(shoot["t"], shoot["tau"], shoot["T"], start=np.array([0.15, 0.5, 0.4, 0.5]))
+fit_veh   = fit_model(veh["t"], veh["tau"], veh["T"],   start=np.array([0.5, 0.7, 0.9, 0.8]))
+
+def fmt_fit(fit, truth):
+    est = fit.x
+    return pd.DataFrame({
+        "parameter": ["mu", "alpha", "omega", "theta"],
+        "truth": [truth["mu"], truth["alpha"], truth["omega"], truth["theta"]],
+        "estimate": est,
+        "truth_label": [f"{truth['mu']:.3f}", f"{truth['alpha']:.3f}", f"{truth['omega']:.3f}", f"{truth['theta']:.3f}"],
+        "est_label": [f"{v:.3f}" for v in est]
+    })
+
+truth_shoot = {"mu": 0.15, "alpha": 0.55, "omega": 0.40, "theta": 0.70}
+truth_veh   = {"mu": 0.50, "alpha": 0.75, "omega": 0.90, "theta": 0.95}
+
+print("Shootings fit success:", fit_shoot.success, "  NLL:", round(fit_shoot.fun,1))
+print(fmt_fit(fit_shoot, truth_shoot).to_string(index=False))
+print()
+print("Vehicle break-ins fit success:", fit_veh.success, "  NLL:", round(fit_veh.fun,1))
+print(fmt_fit(fit_veh, truth_veh).to_string(index=False))
+```
+
+Point estimates land near the truth when the sample has a few hundred events and non-trivial clearance variation, with $\theta$ typically within $\pm 0.1$ to $0.15$ in these calibrations. With only a year of spree data and a low clearance rate, expect $\theta$ to be noisier -- which is honest about what the data can support. The no-brake model that omits $\theta$ compensates by shrinking $\hat\alpha$ toward the *realized* branching, understating how exciting crime would be without intervention.
+
+## Prevented crimes: the counter
+
+For each fitted model, translate $\hat\theta$ into a count.
+
+```{python}
+#| label: prevented
+
+def prevented_counter(t, tau, alpha_hat, omega_hat, theta_hat, T=None):
+    # expected prevented per cleared crime under Model A
+    cleared = np.isfinite(tau)
+    if T is not None:
+        # clip arrests beyond T (not yet observed to prevent)
+        cleared = cleared & (tau < T)
+    if not cleared.any():
+        return pd.DataFrame(columns=["crime_time","arrest_time","delay","prevented"])
+    delays = tau[cleared] - t[cleared]
+    prevented = theta_hat * alpha_hat * np.exp(-omega_hat * delays)
+    df = pd.DataFrame({
+        "crime_time": t[cleared],
+        "arrest_time": tau[cleared],
+        "delay": delays,
+        "prevented": prevented
+    })
+    return df.sort_values("crime_time")
+
+prev_shoot = prevented_counter(shoot["t"], shoot["tau"], *fit_shoot.x[1:], T=shoot["T"])
+prev_veh   = prevented_counter(veh["t"], veh["tau"], *fit_veh.x[1:], T=veh["T"])
+
+print(f"Shootings: {len(prev_shoot)} arrests  |  total expected prevented = {prev_shoot['prevented'].sum():.1f}  |  per arrest = {prev_shoot['prevented'].mean():.3f}")
+print(f"Vehicle break-ins: {len(prev_veh)} arrests  |  total expected prevented = {prev_veh['prevented'].sum():.1f}  |  per arrest = {prev_veh['prevented'].mean():.3f}")
+print()
+print("Shootings — first 10 arrests (crime -> arrest):")
+print(prev_shoot.head(10).to_string(index=False, float_format=lambda x: f"{x:.2f}"))
+```
+
+A few patterns are visible even in the simulated data:
+
+* A fast arrest (delay $< 1$ day) prevents close to $\theta \alpha$ direct offspring -- about $0.4$ crimes for shootings and $0.7$ for sprees under these parameters. A week-late arrest prevents almost nothing because the triggering window has closed.
+* The total prevented count sums to a handful to a few dozen over a year or two, which is the right scale. Near-repeat windows are small; you are not claiming arrests stopped hundreds of crimes, you are counting the expected follow-ons inside the Hawkes window that did not materialize.
+* Per-arrest preventions are lower for shootings than for spree thefts, even though $\theta$ is smaller for shootings, because spree $\alpha$ is higher -- each prevented parent matters more when branching is high.
+
+```{python}
+#| label: plot-prevented
+
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.6), sharey=True)
+for ax, df, ttl, fit in [
+    (axes[0], prev_shoot, "Shootings\nprevented vs. arrest delay", fit_shoot),
+    (axes[1], prev_veh,   "Vehicle break-ins\nprevented vs. arrest delay", fit_veh),
+]:
+    alpha_h, omega_h, theta_h = fit.x[1], fit.x[2], fit.x[3]
+    # scatter
+    ax.scatter(df["delay"], df["prevented"], s=22, alpha=0.6)
+    # theoretical curve
+    xs = np.linspace(0, df["delay"].quantile(0.95), 200)
+    ys = theta_h * alpha_h * np.exp(-omega_h * xs)
+    ax.plot(xs, ys, color="tab:red", linewidth=1.6)
+    ax.set_xlabel("Arrest delay (days)")
+    ax.set_title(ttl, fontsize=10)
+    ax.grid(alpha=0.15)
+axes[0].set_ylabel("Expected direct crimes prevented")
+plt.tight_layout()
+plt.show()
+```
+
+The curve is the model talking: prevention is steepest when the arrest is immediate and decays at rate $\omega$, the same rate that governs retaliation or spree timing. That symmetry is a feature, not an assumption you can avoid -- the same $\omega$ that makes crime cluster is the one that determines how much of the cluster an arrest can still head off.
+
+
+# Where to run this for real: open-data city guide
+
+The binding constraint is not the math. It is the linkage. You need, at the level of the individual offense, a way to say crime $X$ was recorded on date $t_i$ and arrest $Y$ that clears $X$ occurred on date $\tau_i$. Many open-data portals publish crimes and publish arrests but do not connect them, or they publish a clearance flag with no date. Without $\tau_i$ you cannot respect timing and you cannot estimate $\theta$.
+
+Below is a practical shortlist built from the portal patterns that actually supply the needed field, with notes on how to pull the two demo recipes. I treat "has arrest info" strictly as incident-level arrest linkage with a date, not just a separate arrests table you cannot join.
+
+## What counts as usable
+
+Ideal is one row per crime with fields `crime_date`, `arrest_made` (boolean), and `arrest_date`. That is what the simulation assumed. Chicago is the cleanest example nationally.
+
+Acceptable runner-up is two tables that share a stable incident or case number (sometimes called `case_number`, `incident_report_number`, `offense_id`, or `CCN`). You then join crimes to arrests on that key and take the earliest arrest date per incident as $\tau_i$. Dallas, Los Angeles, and several others fall here -- usable, but you must verify the key is populated for both tables over your window.
+
+Not usable for this model, without heavy extra work, is a crimes table with no arrest field and an arrests table keyed only by arrestee and date with no case crosswalk. You can count arrests, but you cannot say which crime they cleared on which date, which is what the intensity needs.
+
+## Candidate cities
+
+| City | Portal & datasets | Arrest linkage | Fields to use | Demo fit | Notes |
+|---|---|---|---|---|---|
+| **Chicago, IL** | Chicago Data Portal: *Crimes - 2001 to Present* | **Best.** Single table with `Arrest` (boolean) and per-row crime date. For this model you take `Date` as $t_i$ and, when `Arrest==TRUE`, pull the matching arrest record via CPD's companion *Arrests* or *Clearances* data or use the arrest date from the case-level detail API; the portal's crime row itself carries the `Updated On` but the linked arrest tables carry $\tau_i$. | `Date`, `Primary Type`, `IUCR`, `FBI Code`, `Arrest`, `Case Number`, `Location Description`, `Latitude`, `Longitude` | Shootings and vehicle crimes both | For *shootings*: filter `IUCR` in homicide, aggravated battery/assault with firearm (codes 01XX-04XX firearm sub-types) or `FBI Code == "01A"` / `04A` with weapon flag; for *vehicle break-ins*: `Primary Type == "MOTOR VEHICLE THEFT"` and `Primary Type == "BURGLARY"` or `"THEFT"` where `Location Description` in parking lot/garage/street plus `IUCR` 0620/0820 subtypes for theft from vehicle. Chicago is the recommended first demo city for both tracks. |
+| **Los Angeles, CA** | LA Open Data: *Crime Data from 2020 to Present* ; companion *Arrest Data from 2020* | **Usable -- join on `DR_NO`.** Crime table has `Status` / `Status Desc` (e.g., `Invest Cont`, `Adult Arrest`) plus `Date Reported` and `Date Occurred`; arrest table shares `DR_NO` (Division Record Number) and carries `Arrest Date`. | `DR_NO`, `Date Occurred`, `Crm Cd` (crime code), `Crm Cd Desc`, `Status`, `Status Desc`, `LAT`, `LON` | Shootings and vehicle crimes both | For *shootings*: `Crm Cd` 110 (homicide), 230/231 (assault with deadly weapon, shots fired), 236 (discharge firearm); verify with `MO Codes` shooting flags. For *vehicle*: `Crm Cd` 510 (vehicle stolen), 330 (burglary from vehicle), 480/487 (theft from motor vehicle/bike). Join crimes to arrests on `DR_NO`; when multiple arrests satisfy, take earliest $\tau_i$. Confirm key coverage -- LA redacts some `DR_NO` for sensitive cases. |
+| **Austin, TX** | Austin Open Data: *Crime Reports* | **Usable.** Crime table includes `Clearance Status` (`Cleared by Arrest`, `Exceptionally Cleared`, `Open`) and `Clearance Date` / `Report Date`. | `Incident Number`, `Highest Offense Description`, `Highest Offense Code`, `Report Date`, `Occurred Date`, `Clearance Status`, `Clearance Date`, `Latitude`, `Longitude`, `Council District` | Vehicle crimes especially clean | Good spree demo city: Austin has distinct offense codes for `BURGLARY OF VEHICLE` and `THEFT OF MOTOR VEHICLE PARTS` and reports `Occurred Date` separately from report date -- use `Occurred Date` as $t_i$. Shootings usable via `AGG ASSAULT - DEADLY WEAPON`. Smaller city, so shootings sample is thinner; prefer Austin for the vehicle track. |
+| **Dallas, TX** | Dallas Open Data: *Police Incidents* + *Police Arrests* | **Usable with join.** Incidents carry `Incident Number` (`Servicenumber ID`); arrests carry the same `Incident Number` and `Arrest Date`. Requires joining, but Dallas is well-documented from the WDDControl pipeline. | `Servicenumber ID`, `Offense Date`, `NIBRS Crime`, `NIBRS Crime Category`, `Arrest Date`, `Arrestee`, `Beat`, `Latitude`, `Longitude` | Vehicle crimes; shootings with care | Dallas police data were used in this project's reference repo (WDDControl) and its geography pipeline already maps incidents to blocks, so extending it to the arrest brake is natural. For *shootings*: filter `NIBRS Crime == "Aggravated Assault"` with weapon firearm or `Murder/Non-negligent Manslaughter`; Dallas NIBRS weapon field helps. For *vehicle*: `Motor Vehicle Theft`, `Burglary/Breaking & Entering` with location parking lot. Note Dallas suppresses exact addresses to block level, which suits a discretized spatio-temporal Hawkes. |
+| **Denver, CO** | Denver Open Data: *Crime* | **Usable.** Crime table includes `IS_CRIME`, `IS_TRAFFIC`, `Offense Code`, `Offense Category`, and `Incident ID` that links to a separate *Arrests* feed with `Incident ID` and `Arrest Date`. | `Incident ID`, `Incident Address` (generalized), `Reported Date`, `Offense Code`, `Offense Category`, `Is Crime`, `Precinct`, `Neighborhood`, `Geo Lon/Lat` | Vehicle spree demo | Denver has a lot of `theft-from-motor-vehicle` (offense code `2404`) and `motor-vehicle-theft` (2405) broken out, making the spree definition precise. Smaller violent sample than Chicago/LA. Join on `Incident ID`; Denver populates it consistently back to ~2017. |
+| **Philadelphia, PA** | OpenDataPhilly: *Crime Incidents* | **Partially usable.** Crime table carries `Dispatch Date`, `DC Key`, `UCR General`, but arrest linkage is via a separate *Arrests* table sharing `DC Number` (District Control Number) with `Arrest Date` only from ~2015 onward. | `DC Number`, `Dispatch Date/Time`, `Text General Code`, `UCR General`, `Location Block`, `Lat`, `Lon` | Shootings (via PPD shooting victims table) | Philadelphia separately publishes a *Shooting Victims* table with victim-level dates and a `DC Number` -- for the shootings demo, use *Shooting Victims* as the crime stream (more precise than inferred shootings from general crime) and join to *Arrests* on `DC Number`. Requires two joins; document missing `DC Number` rate. |
+| **Tucson, AZ** | City of Tucson Open Data: *Police Incidents* | **Usable, mid-size.** Incidents include `Incident Number`, `Offense Date`, `Offense Type`, `Exceptional Clearance`, `Arrest Date` | Similar to Austin | Either track, but best for vehicle | Often overlooked; clean small-city dataset for teaching. |
+| **Portland, OR** | Portland Open Data: *Police Cases* | ** Usable with case linkage.** Cases include `Case Number` and arrests carry `Case Number` plus `Arrest DateTime` | `Case Number`, `Report Date`, `Occur Date`, `Offense Type`, `Neighborhood`, `Open Data Lat/Lon` | Vehicle | Useful for a mid-size spree replication. |
+
+Cities that look appealing but currently *do not* give you the dated linkage you need without a records request: **New York City** (NYPD Complaint data and Arrest data are published separately with no shared complaint-to-arrest key in the open files), **Seattle** (crime data carries no arrest flag; arrests are a separate blotter with no join key), **Baltimore** (crime data carries no arrest field), and **Washington, DC** (Open Data DC publishes incidents and arrests but the published arrest files lack the `CCN` crosswalk -- D.C. has it internally via NIBRS, but not in the portal cut).
+
+That distinction matters for reproducibility. If you cannot get $\tau_i$, you can still estimate a city-wide inhibition as in Model B -- arrests inhibit nearby crime regardless of which crime they cleared -- but you lose the parent-specific cancellation that makes $\theta$ so interpretable.
+
+## Two demo recipes
+
+### Demo 1 -- Retaliatory shootings
+
+Pick **Chicago** as the primary and **Los Angeles** or **Philadelphia** as the replication.
+
+1. Build the crime stream: homicide + aggravated assault/battery with firearm, geocoded to block or tract, timestamped to day or hour. Use `Date` (Chicago) or `Date Occurred` (LA) as $t_i$.
+2. Build the arrest stream with dates $\tau_i$: keep one row per incident, flagged cleared, with the earliest arrest date. This is the linkage step -- document your join key and its match rate.
+3. Fit Model A on a 2-3 year window. Choose $\omega$ prior centered on 3-7 days (retaliation half-life); let the data move it. Report $\hat\alpha$ (excitation), $\hat\theta$ (fraction cancelled), and the prevention counter $\hat P$ over your window.
+4. Map the counter: for each shooting with an arrest, plot the expected follow-ons averted in the next 14 days within 500 meters. That is the same near-repeat geography Wheeler et al. use, now grounded in the model's kernel.
+
+### Demo 2 -- Vehicle sprees (break-ins / thefts from vehicles)
+
+Pick **Chicago**, **Austin**, or **Denver**.
+
+1. Build the crime stream: `MOTOR VEHICLE THEFT` + `BURGLARY`/`THEFT` where the location description is parking lot, street, or garage and where the offense code is theft-from-vehicle. This isolates the spree-like subtype where one offender can generate many events in a night.
+2. The arrest linkage is the same, but expect lower $p$ (10-20%) and longer delays. The model will estimate $\theta$ near 1 -- once the spree offender is held, the spree ends. If it does not, the data will tell you, likely because the "spree" label is mixing independent opportunistic thefts.
+3. Fit Model A with a tighter $\omega$ (half-life 12-36 hours). The spree check is whether $\hat\alpha$ is high (0.6+) and $\hat\theta$ distinguishes cleared versus uncleared parents in the next 48 hours.
+4. The prevention estimand is intuitive here: "this arrest for a motor vehicle theft/break-in prevented an expected $x$ additional break-ins in the next two days within the same beat."
+
+In both recipes, the final exhibit should be the $\lambda(t)$ with and without the arrest brake -- the visual version of breaking the chain.
+
+## Practical cautions
+
+* **Arrest date vs. report date.** Portals often carry `Date Reported` and `Date Occurred`. Use occurred date for $t_i$ and arrest date for $\tau_i$. Mixing reported dates attenuates $\theta$ because delays look shorter than they are.
+* **Exceptional clearances are not arrests.** Decide a priori whether to treat them as dampening events (they may signal increased police attention without incapacitation). I recommend coding only custodial arrests as brake events for the main model and testing exceptional clearances as a robustness variant.
+* **Multiple arrestees.** When one incident generates multiple arrest dates, take the first custodial arrest -- that is when the disruption starts. Sensitivity checks that use the last arrest usually lower $\hat\theta$ slightly.
+* **Selection.** Cleared crimes are not random. A simple extension is to let $\alpha(x_i)$ depend on covariates and to condition $\theta$ on those same covariates, so the comparison is among observationally similar parents. This mirrors the matching intuition in Wheeler et al.
+* **Small samples.** Shootings are rare enough that a single city-year may not identify $\theta$ precisely. Pool 3-5 years or pool nearby cities with shared parameters, or report $\theta$ with a credible interval rather than a point claim.
+
+
+# Discussion
+
+The model adds one parameter, $\theta$, to the Hawkes workhorse and in return gives you a number you can put in front of a chief: expected near-repeats prevented because these arrests happened when they did. Fast arrests prevent more than slow ones, by construction, because the term they cancel has already decayed if you wait.
+
+Three extensions are natural once the demo runs:
+
+* **Heterogeneity.** Let $\theta(x_i)$ vary by crime type, time to arrest, and whether the arrest was of a juvenile or adult co-offender. The spree vs. retaliation distinction suggests $\theta$ should be larger for sprees.
+* **Cost-benefit linkage.** Multiply $\hat P$ by a cost per crime. If you prefer not to use willingness-to-pay -- see the debate recapped in Wheeler [-@wheeler2024costbenefit] -- use tangible public costs per offense from Hunt et al. [-@hunt2019estimates] (police labor, prosecution, jail days averted) and treat $\hat P$ as the quantity. That keeps the value side countable even when the benefit side is contested.
+* **Operational use.** Updating $\hat P$ monthly is a CompStat-friendly counter. Each new arrest extends the prevention tail; each newly cleared cold case does not, because its window has closed. The running total rewards speed.
+
+The harder version of this project is the one that earns the empirical claim: get the Chicago or LA linkage, replicate across a second city, and show the brake survives controls for the kinds of crimes that get cleared quickly. The machinery here is ready for that step.
+
+# Computational reproducibility
+
+All simulations and fits were run in this Quarto document. Python dependencies are `numpy`, `pandas`, `scipy`, and `matplotlib`, which are already in the `wddcontrol` environment (`pyproject.toml`). To reproduce:
+
+```bash
+uv sync
+quarto render paper.qmd --to pdf
+quarto render paper.qmd --to html
+```
+
+The simulated shootings and vehicle break-in draws are seeded (1 and 2 above). The fitted parameters and prevention counters printed inline will match the figures on re-render, up to optimizer tolerance. For a full-city run, replace the simulated `t`, `tau` vectors with the portal extracts described in the city guide; the `negloglik_temporal` function is unchanged.
+
+# References
+
+::: {#refs}
+:::

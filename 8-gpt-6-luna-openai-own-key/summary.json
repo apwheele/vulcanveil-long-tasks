@@ -1,0 +1,31 @@
+{
+  "model": "luna",
+  "saved": "2026-11-12T18:15:42.803Z",
+  "minutes": 33,
+  "endedBy": "the model finished",
+  "continues": 0,
+  "roundLimitStops": 0,
+  "exported": "chat.md, chat.pdf (226367 bytes)",
+  "checklist": [
+    "CHECKLIST · 8 OF 8 DONE"
+  ],
+  "spend": "",
+  "reminders": 1,
+  "cutOffCalls": 0,
+  "cutOffAnswers": 0,
+  "searches": 43,
+  "pythonRuns": 5,
+  "ranOutOfRounds": 0,
+  "files": [
+    "data\\simulated_incidents.csv (206673 bytes)",
+    "paper.qmd (12951 bytes)",
+    "pyproject.toml (295 bytes)",
+    "README.md (3413 bytes)",
+    "references.bib (3487 bytes)",
+    "results\\daily_totals.csv (39448 bytes)",
+    "results\\demo_series.png (348589 bytes)",
+    "results\\model_summary.csv (820 bytes)",
+    "results\\simulated_cell_day.csv (6579203 bytes)",
+    "scripts\\simulate_demo.py (10427 bytes)"
+  ]
+}

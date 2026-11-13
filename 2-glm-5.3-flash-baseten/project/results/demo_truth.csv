@@ -1,0 +1,3 @@
+scenario,n_events,n_arrested,share_arrested,R_no_arrest,R_arrest,truth_alpha,truth_beta,truth_kappa,truth_delta,truth_sigma,mu_total,seed
+shootings,1685,1612,0.9566765578635015,1.2,0.88,1.2,0.1,0.8,0.05,1.2,0.8,11
+vehicle_burg,9754,9632,0.9874923108468321,1.0,0.85,1.0,1.0,0.9,0.2,0.8,4.0,11

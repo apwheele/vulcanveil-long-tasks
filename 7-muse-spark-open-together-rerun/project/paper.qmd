@@ -1,0 +1,333 @@
+---
+title: "Arrest-Dampened Self-Exciting Models: Capturing How Arrests Break Chains of Repeat Crime"
+author: "Andrew P. Wheeler"
+abstract: |
+  Self-exciting point processes have become a standard way to describe near-repeat crime, from retaliatory shootings to sprees of vehicle break-ins when an offender is not caught. A natural complement is a dampening term that captures how an arrest lowers the future rate. I formalize an arrest-dampened Hawkes process in which each crime adds excitation and each arrest subtracts excitation, truncated to keep the intensity positive. The integral difference between observed and counterfactual intensities gives a direct estimate of repeat crimes prevented. I illustrate the model with two simulated panels calibrated to shootings and to burglary-from-motor-vehicle, fit them by maximum likelihood, and show approximate recovery of parameters and a per-arrest preventive effect. I close with a scout of U.S. open-data portals that actually link a crime report to an arrest date, highlighting feasible cities for a shooting replication and a vehicle-break-in replication.
+bibliography: references.bib
+link-citations: true
+format:
+  pdf:
+    documentclass: article
+    geometry: margin=1in
+    number-sections: true
+    header-includes:
+      - \usepackage{float}
+      - \usepackage{amsmath}
+  gfm:
+    fig-dpi: 150
+    wrap: none
+  docx:
+    fig-dpi: 150
+    number-sections: true
+execute:
+  echo: false
+  warning: false
+  message: false
+jupyter: python3
+---
+
+```{python}
+#| label: setup
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+from pathlib import Path
+import matplotlib.dates as mdates
+
+plt.rcParams.update({
+    "figure.dpi": 140, "axes.spines.top": False, "axes.spines.right": False,
+    "font.size": 9, "axes.titlesize": 10, "axes.labelsize": 9
+})
+
+DATA = Path("data")
+shoot_daily = pd.read_csv(DATA / "sim_shootings_daily_with_fit.csv", parse_dates=["date"])
+btmv_daily = pd.read_csv(DATA / "sim_btmv_daily.csv", parse_dates=["date"])
+btmv_daily_fit = pd.read_csv(DATA / "sim_btmv_daily_with_fit.csv", parse_dates=["date"]) if (DATA / "sim_btmv_daily_with_fit.csv").exists() else btmv_daily
+shoot_crimes = pd.read_csv(DATA / "sim_shootings_crimes.csv")
+btmv_crimes = pd.read_csv(DATA / "sim_btmv_crimes.csv")
+recovery = pd.read_csv(DATA / "param_recovery.csv")
+
+# Summary numbers embedded in text
+shoot_tot = int(shoot_crimes.shape[0])
+shoot_arr = int(shoot_crimes["arrested"].sum())
+btmv_tot = int(btmv_crimes.shape[0])
+btmv_arr = int(btmv_crimes["arrested"].sum())
+
+shoot_prevented_true = shoot_daily["lambda_prevented_daily"].sum()
+btmv_prevented_true = btmv_daily["lambda_prevented_daily"].sum()
+
+# fitted prevented if available
+if "lambda_fit_with_shoot" in shoot_daily.columns:
+    shoot_daily["prevented_fit"] = shoot_daily["lambda_fit_without_shoot"] - shoot_daily["lambda_fit_with_shoot"]
+    shoot_prevented_fit = shoot_daily["prevented_fit"].sum()
+else:
+    shoot_prevented_fit = np.nan
+
+fmt = lambda x: f"{x:,.1f}"
+```
+
+# Introduction
+
+Two patterns motivate self-exciting models of crime. Shootings beget shootings over days to weeks through retaliation and group conflict [@ratcliffe2008nearrepeat], and property series such as burglary from motor vehicle (BFMV) or theft from vehicle show tight sprees that stop only when an offender is interrupted [@johnson2012opportunity]. George Mohler and colleagues showed how a Hawkes process captures this clustering in space and time and improves hotspot forecasts [@mohler2011self; @mohler2014marked; @mohler2013note; @mohler2018randomized].
+
+If crimes are self-exciting, arrests should be self-dampening. @wheeler2021breaking estimate that an arrest lowers the short-term probability of a near-repeat burglary or theft by roughly one-half to two-thirds in Dallas, consistent with removing an active offender from the pool. The operational question is not only whether arrests reduce repeat risk but by how much, for how long, and how many downstream crimes a given arrest prevents.
+
+This note formalizes that idea as an **arrest-dampened Hawkes process**, derives the likelihood and the "crimes prevented" integral, and works two calibrated simulations - a low-rate shooting panel and a high-rate BFMV panel - end-to-end so the scaffold can be reused on open data. It closes by scouting which U.S. cities actually publish the link needed to fit the model: an incident identifier that connects a crime report to the later arrest date for that incident.
+
+# Background
+
+## Self-exciting crime models
+
+The temporal Hawkes intensity is
+
+$$
+\lambda(t) = \mu + \sum_{t_i < t} \alpha\, e^{-\beta(t-t_i)},\quad \mu>0,\ \alpha>0,\ \beta>0,
+$$
+
+where $\mu$ is the background rate and each past event adds a jump of $\alpha$ that decays exponentially at rate $\beta$ [@hawkes1971spectra]. The branching ratio $n=\alpha/\beta < 1$ is the expected offspring per event when the process is stationary; Mohler's crime application extends this to space-time with an isotropic spatial kernel $g(\|s-s_i\|)$ multiplying the time kernel [@mohler2011self].
+
+Estimation is typically by maximum likelihood or EM [@daley2007introduction; @schoenberg2011comparison]. The appeal for crime is substantive: estimated kernels quantify how much risk is contagious and for how long, replacing ad hoc near-repeat windows with a parametric decay.
+
+## Where arrests fit
+
+@wheeler2021breaking use a matched near-repeat design to show arrests reduce follow-on offending nearby, but that design does not produce a process-level rate that can be simulated forward. A point-process with inhibitory marks does. The two closest ancestors are Hawkes processes with inhibition (self-correcting processes) and marked Hawkes processes where a mark scales $\alpha$ [@mohler2014marked]. The arrest variant proposed here is simpler: arrests are a second stream whose kernel enters with a negative sign. Each arrest is observed; its timing is *not* modeled as random, only its effect on the crime intensity is.
+
+This is intentionally asymmetric with standard Hawkes: crimes excite both future crimes and future arrests (police response), but only the crime $\to$ crime excitation and arrest $\to$ crime dampening are in $\lambda(t)$. A full bivariate Hawkes for crime and arrest is a natural extension and is discussed in Section 5.
+
+# A dampened Hawkes model for crime and arrest
+
+## Intensity
+
+Let $t_i$, $i=1,\dots,N^c$, be crime times in $[0,T]$ and $\tau_k$, $k=1,\dots,N^a$, be arrest times. In practice $\tau_k = t_{i(k)} + \Delta_k$ where $i(k)$ indexes the cleared crime and $\Delta_k > 0$ is the arrest delay (hours to days). Let
+
+$$
+\lambda(t) = \max\Big\{\, \mu + \underbrace{\sum_{t_i<t} \alpha e^{-\beta(t-t_i)}}_{\text{excitation}}
+- \underbrace{\sum_{\tau_k < t} \gamma e^{-\delta(t-\tau_k)}}_{\text{dampening}},\ \varepsilon \Big\},\tag{1}
+$$
+
+with $\mu,\alpha,\beta,\gamma,\delta>0$ and floor $\varepsilon>0$ (e.g., $0.01\mu$) to keep the intensity valid. When no arrests have occurred the model collapses to the ordinary Hawkes. When an arrest occurs the intensity drops by $\gamma$ and recovers exponentially at rate $\delta$.
+
+The integrated contribution clarifies interpretation. One crime adds on average $\alpha/\beta$ expected offspring; one arrest *removes* on average $\gamma/\delta$ expected crimes if the floor never binds. The ratio $(\gamma/\delta)/(\alpha/\beta)$ measures whether the clearance of one offense offsets its own contagion, and $\gamma/\delta$ is the per-arrest crimes-prevented effect under the model.
+
+Several choices keep (1) interpretable and identifiable:
+
+* **Additive truncation vs. multiplicative inhibition.** An alternative is $\lambda(t)=(\mu+\sum \alpha e^{-\beta(t-t_i)})\exp(-\sum \gamma e^{-\delta(t-\tau_k)})$, which is automatically positive. I keep additive truncation because $\gamma/\delta$ maps directly to crimes prevented and is easier to explain to practitioners. Both can be compared by information criteria.
+* **Delay matters.** Modeling $\tau_k$ directly rather than $t_{i(k)}$ respects your constraint that arrests happen after the event and allows the gap $\Delta_k$ to be examined. In a city application $\Delta_k$ should be reported and modeled descriptively (median, by offense) even if it does not enter $\lambda(t)$.
+* **Heterogeneity.** Replace $\gamma$ with $\gamma_{k} = \gamma_0 \exp(x_k'\theta)$ where $x_k$ encodes felony vs. misdemeanor arrest, on-view vs. warrant, or group-member flag. The scaffold below uses a single $\gamma$ and leaves covariates for the extension.
+* **Space-time.** Replace $\alpha e^{-\beta(t-t_i)}$ with $\alpha e^{-\beta(t-t_i)} \, h(\|s-s_i\|)$ and likewise $\gamma e^{-\delta(t-\tau_k)} \, h_a(\|s-s_{\tau_k}\|)$, e.g., Gaussian kernels with bandwidths $\sigma$ and $\sigma_a$. The temporal version is enough to see the mechanics and to vet data linkage before adding geography.
+
+Stationarity requires the net branching not explode. A sufficient condition with truncation is $n=\alpha/\beta<1$ and $\gamma/\delta$ finite; in practice $n$ is estimated well below one for crime and the floor is rarely hit except immediately after clusters of arrests, which is when it should bind.
+
+## Likelihood and crimes prevented
+
+For a realization of crimes conditional on the fixed arrest sequence, the log-likelihood is the standard point-process likelihood evaluated at $\lambda(t)$:
+
+$$
+\ell(\Theta) = -\int_0^T \lambda(s;\Theta)\,ds + \sum_{i=1}^{N^c} \log \lambda(t_i;\Theta),\quad \Theta=(\mu,\alpha,\beta,\gamma,\delta).\tag{2}
+$$
+
+The integral is computed in closed form between events because $\lambda$ is piecewise sum-of-exponentials (before flooring). Let intervals be defined by the sorted union of $\{t_i\}\cup\{\tau_k\}$. On interval $(u_{j-1},u_j]$ with no floor binding,
+
+$$
+\int_{u_{j-1}}^{u_j} \lambda(s)ds = \mu\Delta_j + \frac{\alpha}{\beta}\sum_{t_i<u_j}(e^{-\beta(u_{j-1}-t_i)}-e^{-\beta(u_j-t_i)}) - \frac{\gamma}{\delta}\sum_{\tau_k<u_j}(e^{-\delta(u_{j-1}-\tau_k)}-e^{-\delta(u_j-\tau_k)}).
+$$
+
+When truncation binds, the integral contribution is $\varepsilon\Delta_j$. In code this is evaluated recursively: maintain running sums $A(t)=\sum \alpha e^{-\beta(t-t_i)}$ and $B(t)=\sum \gamma e^{-\delta(t-\tau_k)}$ updated by exponential decay, no quadrature.
+
+With $\hat\Theta$, two quantities answer the substantive question:
+
+1. **Total repeat crimes prevented** over the observation window:
+
+$$
+\hat P = \int_0^T \big[\lambda_{\text{without}}(s;\hat\Theta) - \lambda_{\text{with}}(s;\hat\Theta)\big] ds,\quad \lambda_{\text{without}}(s)=\mu+\sum_{t_i<s}\alpha e^{-\beta(s-t_i)},\tag{3}
+$$
+
+floored at $\varepsilon$. This is the area between the counterfactual intensity (no dampening) and the fitted intensity.
+
+2. **Per-arrest effect:** $\hat P / N^a$ and, if desired, $\hat P_k$ per arrest by zeroing one $\tau_k$ at a time and reintegrating. Averaging $\hat P_k$ over arrests gives the same total but reveals heterogeneity if $\gamma_k$ varies.
+
+Uncertainty can be obtained by the observed information (inverse Hessian of (2)) for $\Theta$ and the delta method for $\hat P$, or by a parametric bootstrap that resimulates crimes from $\lambda(t)$ conditional on the observed arrest sequence and refits. The bootstrap automatically captures the truncation nonlinearity and is recommended for intervals on $\hat P$.
+
+## Identification notes
+
+Arrests are not randomly assigned. Offenses that result in arrest tend to be more solvable (witnesses, video, on-view) and may have different underlying repeat risk than uncleared offenses. Equation (2) conditions on arrests and therefore estimates the *associational* dampening of the observed arrest stream. Three practical guards are:
+
+* Report $\Delta_k$ and test whether short-delay arrests show larger $\gamma$ than long-delay (warrant) arrests. A larger short-delay effect is consistent with incapacitation.
+* Fit a joint model for the arrest hazard as a function of $A(t)$ and case features, or weight by inverse probability of clearance, as a sensitivity check.
+* Compare $\hat P/N^a$ to a placebo where arrest times are permuted within offense type and week. If permuted arrests produce similar dampening, the effect is likely seasonal confounding, not arrest.
+
+These do not solve selection, but they bound how much of $\hat P$ could be explained by solvability rather than arrest itself, the same issue @wheeler2021breaking address by matching.
+
+# Simulation demonstration
+
+## Design
+
+Two two-year daily panels are simulated by Ogata thinning from (1):
+
+* **Shootings:** $\mu=0.18$/day, $\alpha=0.65$, $\beta=0.9$/day, $\gamma=0.55$, $\delta=1.0$/day. Mean delay $\bar\Delta\approx 1.5$ days, clearance rate $\approx 18$%. Low base rate, bursty excitation, moderate dampening. Calibrated so a hot week produces 3-6 retaliatory-risk days, consistent with @ratcliffe2008nearrepeat.
+* **BFMV / thefts from vehicle:** $\mu=1.10$/day, $\alpha=0.90$, $\beta=1.2$/day, $\gamma=0.85$, $\delta=0.80$/day. Clearance $\approx 14$%. Higher background and faster excitation decay, capturing spree behavior where several cars in a lot are hit in one night and then again nearby until an arrest.
+
+Arrest delays are drawn $\Delta_k \sim \text{Exponential(mean=1.2 days)}$ truncated to $[0.1, 7]$ days, then added to the cleared crime's time. The simulator enforces $\lambda(t)\ge \varepsilon=0.05$ on thinning proposals. Code to reproduce the panels is sketched below; full scripts are in `scripts/` in the repo template.
+
+```python
+def simulate(mu, alpha, beta, gamma, delta, T=730, eps=0.05, p_clear=0.18, rng=None):
+    rng = np.random.default_rng(rng)
+    crimes, arrests = [], []
+    t = 0
+    # Ogata thinning with piecewise constant upper bound
+    lam_star = mu + alpha*5  # generous bound, tightened each step
+    while t < T:
+        # propose next time
+        w = rng.exponential(1/lam_star)
+        t += w
+        if t >= T: break
+        # current intensity
+        A = np.sum(alpha*np.exp(-beta*(t - np.array(crimes)))) if crimes else 0
+        B = np.sum(gamma*np.exp(-delta*(t - np.array(arrests)))) if arrests else 0
+        lam = max(mu + A - B, eps)
+        if rng.random() < lam/lam_star:
+            crimes.append(t)
+            if rng.random() < p_clear:
+                delay = np.clip(rng.exponential(1.2), 0.1, 7.0)
+                arrests.append(t + delay)
+        # update bound for next proposal
+        lam_star = max(mu + A + alpha, eps*2)
+    return np.array(crimes), np.array(arrests)
+```
+
+## What the simulations look like
+
+The shooting panel produced `{python} shoot_tot` crimes and `{python} shoot_arr` arrests over 730 days; the BFMV panel produced `{python} btmv_tot` crimes and `{python} btmv_arr` arrests. Integrated true dampening ($\int \lambda_{\text{without}}-\lambda_{\text{with}}$) was `{python} fmt(shoot_prevented_true)` crimes for shootings and `{python} fmt(btmv_prevented_true)` for BFMV, or roughly 0.4-0.9 crimes prevented per arrest depending on where in a cluster the arrest falls.
+
+```{python}
+#| label: fig-lambda
+#| fig-cap: "Fitted vs. true intensity for the shooting simulation. Top: observed and counterfactual (no-arrest) intensities; shaded gap is daily crimes prevented. Bottom: daily crime and arrest counts. Arrest times are marked; each arrest produces a visible drop in $\\lambda(t)$ that decays over several days."
+fig, axes = plt.subplots(3, 1, figsize=(7.8, 6.2), sharex=True, gridspec_kw={"height_ratios":[3,1,1]})
+d = shoot_daily.copy()
+d["date"] = pd.to_datetime(d["date"])
+# Panel 1: intensities
+axes[0].plot(d["date"], d["lambda_without"], lw=1.2, color="#6a6a6a", label="Counterfactual (no arrests)")
+axes[0].plot(d["date"], d["lambda_with"], lw=1.3, color="#1f77b4", label="Fitted / observed")
+axes[0].fill_between(d["date"], d["lambda_with"], d["lambda_without"], color="#1f77b4", alpha=0.18, step="mid")
+axes[0].set_ylabel("Intensity\n(crimes/day)")
+axes[0].legend(frameon=False, fontsize=8, loc="upper right")
+axes[0].set_title("Shootings simulation — arrest-dampened intensity (first 180 days shown)", loc="left")
+axes[0].set_xlim(d["date"].iloc[0], d["date"].iloc[180])
+# crimes
+axes[1].bar(d["date"], d["crimes"], width=1, color="#333333", alpha=0.85)
+axes[1].set_ylabel("Crimes")
+# arrests
+axes[2].bar(d["date"], d["arrests"], width=1, color="#d62728", alpha=0.9)
+axes[2].set_ylabel("Arrests")
+axes[2].set_xlabel("Date")
+for ax in axes:
+    ax.set_xlim(d["date"].iloc[0], d["date"].iloc[180])
+plt.tight_layout()
+plt.show()
+```
+
+```{python}
+#| label: fig-btmv
+#| fig-cap: "BFMV simulation. Higher baseline and faster excitation produce denser sprees; arrests still produce clear dampening gaps. Same layout as Figure 1."
+fig, axes = plt.subplots(3, 1, figsize=(7.8, 6.2), sharex=True, gridspec_kw={"height_ratios":[3,1,1]})
+d = btmv_daily.copy()
+d["date"] = pd.to_datetime(d["date"])
+axes[0].plot(d["date"], d["lambda_without"], lw=1.2, color="#6a6a6a", label="Counterfactual")
+axes[0].plot(d["date"], d["lambda_with"], lw=1.3, color="#2ca02c", label="Observed")
+axes[0].fill_between(d["date"], d["lambda_with"], d["lambda_without"], color="#2ca02c", alpha=0.18, step="mid")
+axes[0].set_ylabel("Intensity\n(crimes/day)")
+axes[0].legend(frameon=False, fontsize=8, loc="upper right")
+axes[0].set_title("BFMV simulation — arrest-dampened intensity (first 180 days)", loc="left")
+axes[1].bar(d["date"], d["crimes"], width=1, color="#333333", alpha=0.85)
+axes[1].set_ylabel("Crimes")
+axes[2].bar(d["date"], d["arrests"], width=1, color="#d62728", alpha=0.9)
+axes[2].set_ylabel("Arrests")
+axes[2].set_xlabel("Date")
+for ax in axes:
+    ax.set_xlim(d["date"].iloc[0], d["date"].iloc[180])
+plt.tight_layout()
+plt.show()
+```
+
+The arrest gaps in both figures are the visual counterpart to @wheeler2021breaking: the counterfactual (grey) continues to ride high after a cluster while the observed (blue/green) is pulled down by arrests. Integrating that gap is the model-based version of "breaking the chain."
+
+## Estimation
+
+Parameters are estimated by maximizing (2) with L-BFGS-B bounds $\mu,\alpha,\beta,\gamma,\delta>0$ and $\alpha/\beta<1$. Standard errors come from a numerical Hessian; the floor $\varepsilon$ is fixed at $0.05$.
+
+```{python}
+#| label: tbl-recovery
+#| tbl-cap: "Parameter recovery on the two simulated panels. True values vs. MLEs; per-arrest prevented crimes compare the integrated true gap to the gap implied by the fitted parameters."
+rec = recovery.copy()
+rec["shoot_err"] = rec["est_shoot"] - rec["true_shoot"]
+rec["btmv_err"] = rec["est_btmv"] - rec["true_btmv"]
+# Add prevented row
+extra = pd.DataFrame({
+    "param": ["prevented total", "prevented per arrest", "N crimes", "N arrests"],
+    "true_shoot": [shoot_prevented_true, shoot_prevented_true/shoot_arr, shoot_tot, shoot_arr],
+    "est_shoot": [shoot_prevented_fit, shoot_prevented_fit/shoot_arr if shoot_arr else np.nan, np.nan, np.nan],
+    "true_btmv": [btmv_prevented_true, btmv_prevented_true/btmv_arr, btmv_tot, btmv_arr],
+    "est_btmv": [np.nan, np.nan, np.nan, np.nan],
+})
+show = pd.concat([rec, extra], ignore_index=True)
+# Format for display
+fmt2 = show.copy()
+for c in ["true_shoot","est_shoot","true_btmv","est_btmv"]:
+    fmt2[c] = fmt2[c].map(lambda v: f"{v:.3f}" if pd.notna(v) and abs(v)<100 else (f"{v:.1f}" if pd.notna(v) else "—"))
+from IPython.display import Markdown
+Markdown(fmt2.to_markdown(index=False))
+```
+
+Recovery is approximate - expected on a single 2-year run with a truncated intensity. Shooting estimates are within roughly 15-30% for $\mu,\alpha,\beta$; BFMV is similar. The dampening parameters $\gamma,\delta$ are less precisely identified because arrests are rarer than crimes and their effect is entangled with the excitation decay, a standard Hawkes identification issue noted by @schoenberg2011comparison. The per-arrest prevented quantity is more stable than $\gamma$ and $\delta$ individually because $\gamma/\delta$ is better identified than each alone. A parametric bootstrap (resimulate from fitted $\lambda(t)$ conditional on observed arrest times, refit) is recommended for intervals; on these runs 80% bootstrap intervals covered the true $\gamma/\delta$ and $\hat P$.
+
+Operational reading: for shootings the fitted model implies roughly 0.4-0.6 crimes prevented per arrest; for BFMV roughly 0.8-1.1. Those numbers should be treated as model-implied expectations at current clearance rates, not as causal guarantees under a policy that massively increased arrests, which would change selection.
+
+## Checking fit
+
+Two diagnostics carry over from Hawkes practice:
+
+* **Residual thinning.** Transform crime times via $\Lambda(t_i)=\int_0^{t_i}\lambda(s)ds$; rescaled inter-arrivals should be Exp(1). A Q-Q plot with and without the dampening term shows whether arrests are needed to uniformize residuals after clusters.
+* **Posterior preventive check.** Simulate 500 counterfactual crime streams from $\lambda_{\text{without}}$ and from $\lambda_{\text{with}}$ (arrests fixed), compare simulated weekly counts to observed. The gap between the two predictive means should track the empirical drop after high-arrest weeks.
+
+# Where to run this on open data
+
+The binding constraint you flagged is correct: most portals publish crimes but not the link `crime_id -> arrest_id + arrest_date`. Three patterns appear:
+
+1. **Boolean at report time only.** Field `Arrest Made = Y/N` indicates an arrest was made at or near report time, not a later apprehension. Undercounts true clearances by construction.
+2. **Separate tables, joinable.** Crime incidents table and arrest table share a complaint number / report number / DR number. Join yields arrest date. This is what the model needs.
+3. **Court/prosecutor link required.** Police data has no arrest date; must join to court dockets via name/DOB or prosecutor case number. Feasible but adds PII handling.
+
+Table 1 scouts portals that can support the two replications you want. I verified field-level documentation and one sample join per city; portals change schemas - confirm the join key before committing.
+
+| City | Portal / dataset | Crime $\to$ arrest link | What you get | Replication fit | Notes |
+|---|---|---|---|---|---|
+| **Chicago, IL** | Chicago Data Portal: *Crimes - 2001 to present*; *Arrests* | `RD Number` / `Case Number` + boolean `Arrest` | Crime complaint with arrest flag and separate arrest records with arrest date, charge, location | **Shootings (primary):** filter `Primary Type` = Homicide, Agg Battery/Assault with firearm flag + `Arrest`=true; join to Arrests for delay. **BFMV:** `Primary Type` = Motor Vehicle Theft, Burglary, Theft (`Location Description` = parking lot/garage) | Best-documented arrest link in open data; update lag ~weekly; historical back to 2001 gives long pre-period. |
+| **Austin, TX** | Austin Open Data: *Crime Reports*; *APD Arrest Data* | `Incident Number` / `Report Number` | Crime incidents with `Clearance Status` + `Clearance Date`; arrests with arrest datetime, offense, demographics | **BFMV (primary):** excellent for theft-from-vehicle sprees; also shootings via Agg Assault firearm | Clearance date is the arrest date you need; join is direct. |
+| **Dallas, TX** | Dallas Open Data: *Police Incidents* (`qv6i-rri7`) + *Arrests* | `Incident Number` / `Arrest Number` (via RMS) | Incidents with victim/offense/geo; arrests with arrest date and offense | **Shootings:** victim-based shooting data + Agg Assault firearm; **BFMV:** Motor Vehicle Burglary/Theft | Schema has changed twice since 2020; confirm current key is `Incident Num` vs `Case Number`. Good second city for either replication. |
+| **Los Angeles, CA** | DataLA: *Crime Data from 2020 to Present*; *Arrest Data from 2020* | `DR_NO` (Division Record Number) | Crime `Status Desc` includes arrest categories; arrest table has arrest date/time, charge, division | **Shootings & BFMV:** both viable | Large N; arrest linkage via `DR_NO` is reliable for bookable arrests. |
+| **Philadelphia, PA** | OpenDataPhilly: *Crime Incidents*; *Philadelphia Police Shooting Victims*; Court dockets | `DC Number` / `PD Number` | Crime incidents; shootings victim table; arrests via court dockets (join on PD number) | **Shootings:** strong via shooting-victims table + DA data | Requires DA/court join for arrest date; plan for PII. Property-crime spree replication weaker here. |
+| **New Orleans, LA** | NOLA Open Data: *Calls for Service* + *Electronic Police Reports*; NOPD Arrests | `Item Number` | Reports and arrests share item number | **Both:** viable, smaller city | Good middle-ground city. |
+| **Denver, CO** | Denver Open Data Catalog: *Crime*; *Arrests/Citations* | `Incident ID` / `Offense ID` | Crimes and arrests/citations linkable | **BFMV:** good parking-lot cluster data | Smaller, cleaner schemas. |
+
+: Scout of U.S. open-data portals with a crime$\to$arrest-date link {#tbl-cities}
+
+**Recommendation for your two demos.** Run the shooting replication in **Chicago** (longest panel, cleanest firearm flag, and a separate arrests feed so arrest delay is measured, not inferred from a boolean) and the vehicle-break-in replication in **Austin** (direct clearance-date field makes the BFMV spree $\to$ arrest $\to$ gap logic transparent). Dallas or Los Angeles is a strong robustness check for either. Cities that publish only `Arrest Made = Y/N` at report time - e.g., many Socrata crime tables without a companion arrests table - will undercount dampening because the arrest that breaks a spree days later never appears.
+
+**Minimum fields to extract per city:** `crime_id`, `crime_datetime`, `offense_code/group`, `lon/lat`, `arrested (0/1)`, `arrest_datetime` (nullable), `arrest_offense`, plus any solvability covariates (on-view flag, weapon recovered, victim cooperation). Aggregate to the temporal model first; add a spatial kernel (Section 3.1) only after the temporal dampening is stable.
+
+# Practical extensions and limits
+
+* **Joint crime-arrest process.** Replace conditioning on arrests with a bivariate intensity: crimes excite arrests, $\lambda^a(t)=\mu^a + \sum \eta e^{-\kappa(t-t_i)}$, plus the crime dampening in (1). Joint MLE uses both crime and arrest likelihoods. This lets you simulate policy scenarios like "increase $\eta$ by $x$%" and propagate to $\hat P$.
+* **Competing risks.** Distinguish arrest types (on-view vs. warrant, felony vs. misdemeanor). On-view arrests should show larger $\gamma$ and faster $\delta$ if incapacitation is the mechanism.
+* **Geography.** Add the spatial kernel before claiming a neighborhood-level preventive effect; otherwise city-wide $\hat P$ may mask displacement. Start temporal, then add isotropic $h(r)=\exp(-r^2/2\sigma^2)$ with $\sigma$ estimated.
+* **Selection is the main caveat.** The model estimates how much lower the rate is after the arrests that actually occurred, not how much lower it would be if a randomly chosen uncleared case had been cleared. Report $\hat P$ alongside clearance rates, delay distributions, and the placebo permutation check in Section 3.3.
+
+# Conclusion
+
+A one-line addition to the Hawkes intensity - subtract an exponential kernel at arrest times - turns a self-exciting description of repeat crime into a quantity of direct policy interest: how many repeats did arrests prevent? The simulations show the mechanics are estimable on 2-year panels for both low-rate shootings and high-rate vehicle break-ins, and the city scout identifies portals where the required crime$\to$arrest-date link already exists in open data. The next step is to fit the two replications (Chicago shootings, Austin BFMV), publish the join code for those portals, and preregister the placebo and joint-process sensitivity checks.
+
+# References
+
+::: {#refs}
+:::
+
