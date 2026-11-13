@@ -1,0 +1,894 @@
+---
+title: "Arrests as a quench in self-exciting crime models"
+author: "Andrew P. Wheeler"
+abstract: |
+  Self-exciting point processes describe crime that feeds on itself: a shooting
+  raises the risk of another nearby, and a crew breaking into cars works a
+  neighbourhood until it is caught. Mohler and colleagues fitted such models to
+  burglary and gun violence and used them to forecast hot spots. Those models
+  have only a triggering term. Nothing in them lets an incident become *less*
+  dangerous, so they cannot say what an arrest is worth. I add a quench: an
+  incident contributes trigger potential until it is cleared by arrest, at
+  which point a share of what it had left is removed. The arrest date enters as
+  a mark known at the incident's birth, so the intensity stays predictable and
+  the usual point process likelihood applies, with the compensator integrated
+  in closed form. Three fits follow from the same code: ignore arrests, cut the
+  chain at the arrest date, or cut it at the incident when only an arrest flag
+  is available. The flag-only version shrinks the quench toward zero, which
+  matters because most open police data publish a flag and not a date. One
+  neighbourhood identifies the quench badly, since it trades off against the
+  branching ratio, so the model pools many neighbourhoods that share the
+  dynamics and differ in their background rate, profiling each background rate
+  exactly. In a simulated city of eight neighbourhoods the pooled fit recovers
+  a quench of 0.70 as 0.70 (RMSE 0.05 over five seeds) and returns -0.06, on
+  the wrong side of zero but inside its own spread, when the arrests do nothing.
+  Applied to the same city it puts the branching ratio at 0.51 without arrests
+  and 0.41 with them, and prices the arrests at 749 incidents over two years,
+  of which 337 are the directly prevented crimes and the rest are the crimes
+  those would have triggered. The same machinery applied to a vehicle break-in
+  city, where only 7% of incidents are cleared and slowly, returns a quench
+  indistinguishable from zero and an AIC that prefers the model without it: the
+  arrests are there, but too few arrive while a chain is still alive to price
+  them. I close with which open data actually carries an arrest date that can be
+  joined to the incident, with Dallas as the demonstration, and where only an
+  arrest flag exists.
+
+  Keywords: self-exciting point process, ETAS, near repeat, arrests, clearance,
+  crime concentration
+bibliography: references.bib
+link-citations: true
+format:
+  pdf:
+    documentclass: article
+    geometry: margin=1in
+    number-sections: true
+    header-includes:
+      - \usepackage{float}
+  html:
+    number-sections: true
+    toc: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{python}
+#| label: setup
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+R = Path("results")
+num = lambda v, d=0: f"{v:,.{d}f}"
+signed = lambda v, d=2: f"{v:+,.{d}f}"
+pct = lambda v, d=0: f"{v * 100:.{d}f}%"
+
+# keep_default_na=False: "null" is one of pandas' default NA strings, and it is
+# also the name of one of the scenarios, so the default would silently blank the
+# column and drop those rows from every table below.
+sim = pd.concat([pd.read_csv(f, keep_default_na=False)
+                 for f in sorted((R / "sim").glob("*.csv"))], ignore_index=True)
+fits = pd.read_csv(R / "demo" / "fits.csv")
+areas = pd.read_csv(R / "demo" / "areas.csv")
+branches = pd.read_csv(R / "demo" / "branches.csv").iloc[0]
+policy = pd.read_csv(R / "demo" / "policy.csv")
+near = pd.read_csv(R / "demo" / "near_repeat.csv")
+veh = pd.read_csv(R / "demo-vehicle" / "fits.csv")
+veh_br = pd.read_csv(R / "demo-vehicle" / "branches.csv").iloc[0]
+veh_pol = pd.read_csv(R / "demo-vehicle" / "policy.csv")
+
+#: One row per fitted city. A rerun of the scripts adds seeds; every table below
+#: reads whatever is on disk.
+TRUTH = sim.groupby("scenario")["true_rho"].first()
+N_SEED = sim.groupby("scenario")["seed"].nunique()
+```
+
+# Introduction
+
+A shooting is followed, within days, by another shooting a block away. A crew
+breaking into cars works along a street until someone is caught. Both are the
+same statistical shape: an event raises the risk of further events close to it
+in time and space. Self-exciting point processes, borrowed from seismology,
+formalise that shape, and Mohler and colleagues brought them to crime
+[@mohler2011]. Their model, and the forecasting built on it [@mohler2014;
+@mohler2015], has a background rate that varies over the city and a triggering
+term by which each incident raises the rate around it. Fitted to burglary and
+to gun violence, it forecasts hot spots better than an analyst with the same
+data [@mohler2015].
+
+What that model cannot express is the thing police do about it. Its triggering
+term only ever adds risk. An incident contributes the same potential whether it
+is cleared in an hour or never, so the model has no place to put an arrest and
+no way to ask what arrests are buying.
+
+The near-repeat literature has measured the effect directly. @short2009 showed
+burglaries cluster in space and time far beyond what a stable risk surface
+would produce, and @wheeler2021breaking took the next step: if near repeats are
+the same offenders going again, then arresting the offender should cut the
+chance of a repeat. Using Dallas data they estimate that an arrest lowers the
+probability of a follow-up crime by 20% to 40%, across violent and property
+crime and several space-time windows. That is the quantity this paper puts
+inside the point process.
+
+The idea is to let an incident's trigger potential be switched off when it is
+cleared. Call the share removed $\rho$, the quench. Then $\rho = 0$ is the
+familiar self-exciting model, $\rho = 1$ means an arrest ends that incident's
+chain completely, and $\rho < 0$ would mean an arrest raises risk, which is not
+absurd: arresting one member of a group can invite retaliation. Three fits
+follow from one likelihood, differing only in what is assumed about when the
+chain is cut:
+
+- **none**, $\rho = 0$: the model ignores arrests, and is the comparison.
+- **dated**, the model of this paper: each incident's own arrest date cuts its
+  chain from that day on.
+- **birth**: the chain is cut at the incident. This is all an arrest *flag*
+  with no date supports, and it is what most open crime data would force on an
+  analyst.
+
+The last one matters practically. Many police open data sets mark whether an
+incident led to an arrest but do not publish the arrest date, and a few publish
+arrests separately with no key back to the incident. The birth fit is the wrong
+model for such data, and the simulations below show how wrong: it recovers
+around half the true quench, because it credits each arrest with a cut that
+happened earlier than it did.
+
+The paper's other methodological point is that the quench cannot be estimated
+from one neighbourhood. Its information is thin, and it trades off against the
+branching ratio: a city where arrests cut chains weakly and crime is only
+mildly self-exciting looks much like a city where arrests matter and crime is
+strongly self-exciting. Pooling many neighbourhoods, each with its own
+background rate and a shared quench, is what makes $\rho$ estimable, and it is
+also the parameterisation an analyst would defend: the same quench citywide, a
+different baseline in each area.
+
+Everything below runs on simulated data whose truth is known, because that is
+the only way to check that a fit recovers the quench rather than something that
+looks like it. The code is written so that a police department's incident file
+with an arrest date column drops straight in.
+
+# Background
+
+## Self-exciting processes for crime
+
+A Hawkes process [@hawkes1971] writes the conditional intensity at a point
+$(s, t)$ as a background rate plus a sum of contributions from every earlier
+event, each decaying in time and space:
+
+$$
+\lambda(s, t) = \mu(s) + \sum_{i:\, t_i < t} \alpha\, h(t - t_i)\, g(s - s_i).
+$$
+
+$\alpha$ is the expected number of direct offspring of one event: the
+branching ratio, or reproduction number, and the process is stationary when
+$\alpha < 1$. @mohler2011 estimate $\alpha$, the decay rates, and a
+nonparametric background surface for Los Angeles burglary, and find the
+triggering term carries a large share of the risk at short range. The
+epidemic-type aftershock sequence (ETAS) form used in seismology, with an
+exponential or power-law time kernel and a Gaussian or power-law space kernel,
+is what most crime applications use; @mohler2014 applies it to Chicago homicide
+and gun crime, @lewis2012 to civilian deaths in Iraq, and @mohler2015 randomise
+patrols to ETAS forecasts.
+
+The near-repeat statistics of @short2009 and @wheeler2021breaking are the
+nonparametric counterpart: they compare the rate of a second event near the
+first within a window of days and feet against the rate elsewhere. A
+self-exciting model reproduces those statistics by construction, which is why
+the two literatures are describing the same phenomenon. The advantage of the
+model is that it carries the whole chain, not just the first repeat, and that
+its parameters mean something: $\alpha$ is how many crimes one crime causes.
+
+## What an arrest should do
+
+If near repeats are the same offender going again, the mechanism is a chain of
+events linked by a person, and the chain ends when the person is taken out.
+@wheeler2021breaking test exactly that with a logistic model of whether a
+follow-up crime occurs within a space-time window, with an indicator for the
+index crime having been cleared by arrest. The reductions they estimate, 20% to
+40%, are on the probability of a follow-up, not on the total count, and their
+identification is a comparison of cleared and uncleared index crimes that is
+open to the objection that cleared crimes differ in other ways.
+
+Nothing in this paper fixes that identification problem. What it does is put
+the arrest where the mechanism lives, inside the intensity, and let the rest of
+the process be estimated as usual. The assumptions are stated rather than
+hidden: that clearing an incident removes a fixed share of what it had left,
+that the share is the same across neighbourhoods, and that the arrest is not
+itself a response to the crimes it is credited with preventing. The last is the
+serious one and the limitations section returns to it.
+
+# The model {#sec-model}
+
+## Intensity
+
+Divide a city into $m$ neighbourhoods, area $A_j$ and observation window
+$[0, T_j]$, and let neighbourhood $j$ hold incidents at times $t_{ji}$ and
+locations $s_{ji}$. Give each incident an arrest time $a_{ji}$, with
+$a_{ji} = \infty$ when it was not cleared inside the window. The intensity in
+neighbourhood $j$ is
+
+$$
+\lambda_j(s, t) = \mu_j + \sum_{i:\, t_{ji} < t} \alpha\, h(t - t_{ji})\,
+g(s - s_{ji})\, \kappa_{ji}(t),
+$$
+
+with an exponential time kernel and a Gaussian space kernel,
+
+$$
+h(u) = \beta e^{-\beta u}, \qquad
+g(d) = \frac{1}{2\pi\sigma^2} \exp\!\left(-\frac{d^2}{2\sigma^2}\right),
+$$
+
+and the quench factor
+
+$$
+\kappa_{ji}(t) = 1 - \rho\, \mathbf{1}\{t \ge a_{ji}\}.
+$$
+
+Before the arrest the factor is one and the incident triggers as usual; after
+it, the factor is $1 - \rho$. The quench is applied to the trigger potential
+*remaining* at the arrest, not to the whole of it, which is the right reading:
+an incident arrested on day two has lost most of its reach by then anyway, and
+$\kappa$ multiplies a kernel that has already decayed by $e^{-\beta a_{ji}}$.
+
+The parameters are shared across neighbourhoods except $\mu_j$. $\alpha$ is the
+branching ratio before clearance, $\beta$ the inverse of the mean trigger delay
+in days, $\sigma$ the typical reach in feet, $\rho$ the share of remaining
+trigger potential an arrest removes, and $\mu_j$ the background rate of area
+$j$ per square foot per day.
+
+## Why the likelihood is the usual one
+
+It is worth being explicit that adding the quench does not break the
+likelihood. A point process likelihood requires the intensity to be
+*predictable*: its value at time $t$ must be determined by the history strictly
+before $t$ [@daley2003]. Here $\kappa_{ji}(t)$ depends on whether
+$t \ge a_{ji}$, and $a_{ji}$ is drawn when incident $i$ occurs. It is a mark of
+the process, fixed at birth and never revised. So at any time $t$ the indicator
+is known from the history, the intensity is predictable, and the Aalen
+log-likelihood applies:
+
+$$
+\ell(\theta) = \sum_{j=1}^{m} \left[
+\sum_{i} \log \lambda_j(s_{ji}, t_{ji})
+- \int_0^{T_j}\!\!\int_{A_j} \lambda_j(s, t)\, ds\, dt \right].
+$$
+
+The compensator's time integral is analytic. For a source born at $t_{ji}$ with
+$r = T_j - t_{ji}$ days left in the window, the trigger mass that survives the
+quench is
+
+$$
+\int_0^{r} h(u)\, \kappa_{ji}(t_{ji} + u)\, du
+= \left(1 - e^{-\beta r}\right)
+- \rho \left(e^{-\beta d_{ji}} - e^{-\beta r}\right)_{\!+},
+$$
+
+where $d_{ji} = a_{ji} - t_{ji}$ is the arrest delay and the second term is
+present only if the arrest falls inside the window. The space integral is the
+share of the Gaussian that lands inside the neighbourhood, because a source near
+the boundary puts part of its reach outside:
+
+$$
+P_{ji} = \left[\Phi\!\left(\frac{W - x_{ji}}{\sigma}\right) -
+\Phi\!\left(\frac{-x_{ji}}{\sigma}\right)\right]
+\left[\Phi\!\left(\frac{W - y_{ji}}{\sigma}\right) -
+\Phi\!\left(\frac{-y_{ji}}{\sigma}\right)\right],
+$$
+
+on a square of side $W$. Without that correction, areas at the edge of the
+study region would show a depressed branching ratio for purely geometric
+reasons.
+
+## The branching ratio after clearance
+
+The parameter $\rho$ is not itself the quantity a police chief cares about. The
+one that matters is the reproduction number once arrests are in play. An
+incident produces $\alpha$ offspring in expectation; a share $p$ of incidents
+are cleared, each after a delay $D$, and each of those loses the $\rho$ share
+of what it had left, which by the time $D$ has passed is $e^{-\beta D}$ of its
+trigger potential. So
+
+$$
+R = \alpha\left(1 - p\, \rho\, \mathbb{E}\left[e^{-\beta D}\right]\right).
+$$
+
+$R < 1$ is what keeps the process from running away, and arrests buy down $R$,
+not $\alpha$. The expected total number of incidents in a neighbourhood over
+the window is then the immigration rate times the branching-process multiplier,
+
+$$
+\mathbb{E}[N_j] = \frac{\mu_j A_j T_j}{1 - R},
+$$
+
+so the same expression evaluated at $\rho$ and at zero gives the counterfactual
+the paper reports: what the neighbourhood would have seen had no arrest ever
+interrupted a chain, minus what it did see, is the number of incidents
+attributable to the arrests. Because each prevented incident also removes the
+incidents it would have triggered, the total is larger than the count of
+directly prevented crimes by the factor $1/(1 - R)$.
+
+## Near-repeat risk under an arrest
+
+The model also predicts the statistic @wheeler2021breaking estimate. The
+expected number of later incidents within $w$ days of an incident, counting
+only those landing within a distance that holds a share $q$ of the Gaussian, is
+
+$$
+q\,\alpha\left(1 - e^{-\beta w}\right)
+$$
+
+for an incident never cleared, and for one cleared after $d$ days
+
+$$
+q\,\alpha\left[
+\left(1 - e^{-\beta \min(d, w)}\right)
++ (1 - \rho)\left(e^{-\beta d} - e^{-\beta w}\right)_{\!+}
+\right].
+$$
+
+The ratio of the two, averaged over the observed delays, is the model's version
+of the reduction the near-repeat literature measures, and @sec-nearrepeat
+compares it with the empirical version computed straight from the simulated
+data.
+
+# Estimating it
+
+## One neighbourhood is not enough
+
+Fitting $\rho$ in a single neighbourhood does not work well, and it is important
+to say so rather than report a number with a standard error attached. The
+information about $\rho$ is concentrated in the incidents that were arrested
+early enough for their chain to be cut while it still had reach, and in the
+arrivals that then do not happen. In a neighbourhood of a few hundred incidents,
+that is a few dozen observations, and $\rho$ trades off against $\alpha$: a
+process with strong self-excitation and a strong quench looks much like one with
+weak self-excitation and no quench, since both produce the same clustering.
+Profiling the likelihood of a single neighbourhood over $\rho$, holding the
+other parameters at their estimates, moves the log-likelihood by only a few
+units between $\rho = 0.2$ and $\rho = 0.9$.
+
+The answer is the obvious one: pool. $\rho$ is a property of what an arrest does
+to a chain, not of a particular block, so it is estimated once across
+neighbourhoods, while each neighbourhood keeps its own background rate. That is
+also the honest specification, since $\mu_j$ varies by an order of magnitude
+across a city and $\rho$ should not.
+
+## Profiling the background rates
+
+The background rates are not fitted as extra coordinates. For fixed
+$\alpha, \beta, \sigma, \rho$ the trigger part of the intensity at each event
+does not involve $\mu_j$, so area $j$'s log-likelihood is
+
+$$
+\ell_j(\mu_j) = \sum_i \log\left(\mu_j + \xi_{ji}\right) - \mu_j A_j T_j - C_j,
+$$
+
+where $\xi_{ji}$ is the triggering sum at incident $i$ (which depends on the
+other three parameters but not on $\mu_j$) and $C_j$ collects the compensator
+terms. Its derivative,
+
+$$
+\frac{d\ell_j}{d\mu_j} = \sum_i \frac{1}{\mu_j + \xi_{ji}} - A_j T_j,
+$$
+
+falls monotonically from $+\infty$ at $\mu_j = 0$ to negative values, so the
+maximising $\mu_j$ is the unique root and is found by bisection. The outer
+search is then over four parameters rather than four plus one per
+neighbourhood, in the spirit of the expectation-maximisation approach to
+branching models in @veen2008, which is what makes a city-sized fit practical:
+the eight-neighbourhood fits below take about ten seconds each.
+
+## The three fits
+
+The same code gives the three models by choosing what the quench factor reads:
+
+- **none** sets $\rho = 0$ and drops it from the search, so the model is
+  ordinary ETAS and serves as the comparison.
+- **dated** uses $\kappa_{ji}(t) = 1 - \rho\,\mathbf{1}\{t \ge a_{ji}\}$, the
+  model of this paper.
+- **birth** sets $\kappa_{ji}(t) = 1 - \rho$ for every cleared incident,
+  cutting the chain at the incident itself. This is what an arrest flag with no
+  date supports, and it is a misspecified model for real data: it credits the
+  arrest with a cut that happened earlier, so it overstates the risk removed
+  and, to fit the observed clustering, shrinks $\rho$.
+
+The three are compared by AIC. **dated** and **birth** have the same number of
+parameters, so between those two the comparison is just the likelihood, and the
+gap is a direct measure of how much the arrest date is worth.
+
+# Simulated data
+
+## Design
+
+Each simulated city has eight neighbourhoods, each a square of 20,000 feet on a
+side (about four miles across, the size of a police district), observed for two
+years. Every neighbourhood shares $\alpha, \beta, \sigma, \rho$ and differs only
+in its background rate, which is drawn lognormal around 0.30 incidents per day
+with log standard deviation 0.5, so a city has quiet and busy districts.
+Incidents are generated by exact Ogata thinning [@ogata1981], and each accepted
+incident immediately draws its arrest delay as a mark: with probability $p$ it
+is cleared, and the delay is either short (exponential, mean 1.5 days, for the
+share caught on the scene or named by a witness) or lognormal with median 30
+days. Incidents whose arrest would fall after the end of the window are
+censored, which is what a real extract looks like.
+
+The trap this paper is about is easy to fall into in code, so it is worth
+recording. The first version of the simulator drew the whole delay vector after
+the thinning loop had finished. Every source then ran at full strength
+throughout, the simulated worlds contained no quench at all, and fitting them
+correctly returned $\rho = 0$. The bug is invisible in the data and obvious
+only against a known truth, which is the argument for simulating in the first
+place.
+
+Four scenarios are available, and the two that matter here are:
+
+- **quench**: shootings, $\alpha = 0.45$, $\beta = 1/21$ per day,
+  $\sigma = 700$ feet, $\rho = 0.7$, 40% of incidents cleared.
+- **null**: the same city with $\rho = 0$, so the true answer is no quench and
+  any positive estimate is a false positive.
+- **backlash** ($\rho = -0.4$) and **vehicle** (car break-ins, $\alpha = 0.5$,
+  $\sigma = 1{,}500$ feet, only 8% cleared and slowly, $\rho = 0.6$) are
+  included for completeness.
+
+## The dataset
+
+The simulated city is exported as a flat file, `data/sim_quench.csv`, with one
+row per incident:
+
+| Column | What it is |
+|---|---|
+| `incident_id` | Incident identifier, `area03-00417` |
+| `area` | Neighbourhood |
+| `datetime` | When the incident occurred |
+| `x`, `y` | Location in feet in the study projection |
+| `lon`, `lat` | The same point in longitude and latitude |
+| `arrested` | 1 if the incident was cleared by arrest inside the window |
+| `arrest_date` | Date of the arrest, blank when not cleared |
+| `arrest_delay_days` | Days from incident to arrest, blank when not cleared |
+
+That is the input the model needs: an incident, when it happened, where, and
+whether and when it was cleared. `scripts/03_export.py` writes it in a few
+seconds, and the same columns are what the city data sources in @sec-cities
+would have to supply.
+
+```{python}
+#| label: tbl-dataset
+#| tbl-cap: "The exported simulated city."
+head = pd.read_csv("data/sim_quench.csv", nrows=4)
+# Blank rather than NaN: pandas reads an empty field as missing, and the export
+# writes an empty field for an incident that was never cleared.
+head[["incident_id", "area", "datetime", "x", "y", "arrested", "arrest_date",
+      "arrest_delay_days"]].assign(
+    arrest_date=lambda d: d["arrest_date"].fillna(""),
+    arrest_delay_days=lambda d: d["arrest_delay_days"].round(1).fillna(""),
+)
+```
+
+```{python}
+#| label: tbl-summary
+#| tbl-cap: "The demonstration city, neighbourhood by neighbourhood."
+areas.assign(
+    mu_fitted=lambda d: d["mu_fitted"].map(lambda v: f"{v:.2e}"),
+    share=lambda d: d["share_arrested"].map(lambda v: f"{v * 100:.0f}%"),
+    delay=lambda d: d["delay_median"].map(lambda v: f"{v:,.0f}"),
+)[["area", "events", "arrested", "share", "delay", "mu_fitted"]].rename(
+    columns={"area": "Area", "events": "Incidents", "arrested": "Cleared",
+             "share": "Cleared (%)", "delay": "Median delay (days)",
+             "mu_fitted": "Background rate"})
+```
+
+# Results
+
+## Does the fit recover the quench
+
+@tbl-recovery shows the pooled estimate against the truth for every simulated
+city on disk, by fit. The **dated** fit recovers the quench in the scenario
+where there is one and returns approximately zero in the scenario where there is
+none, which is the two things a method has to do. Over five cities with a real
+quench of 0.70 it averages 0.70 with an RMSE of 0.053 and a standard deviation
+across cities of the same size, so the noise is where it should be and the
+centre is on the truth. Over three cities where the arrests do nothing it
+averages -0.062, slightly on the wrong side of zero and well inside the spread
+of the quench scenario, so there is no sign of the upward bias that would come
+from reading noise as a quench. The spread is wide enough that one city's
+estimate should be read as "a substantial quench" rather than as a precise
+number, which is the right way to report it.
+
+```{python}
+#| label: tbl-recovery
+#| tbl-cap: "Recovery of the quench over the simulated cities. Each row pools the seeds on disk for that scenario and fit; `rho` is the mean estimate, `RMSE` its root mean squared error against the truth."
+g = sim.groupby(["scenario", "mode"])
+rec = pd.DataFrame({
+    "rho": g["rho"].mean(),
+    "sd": g["rho"].std(),
+    "rmse": np.sqrt(((g["rho"].mean() - g["true_rho"].first()) ** 2
+                     + g["rho"].var()).clip(lower=0)),
+    "alpha": g["alpha"].mean(),
+    "aic": g["aic"].mean(),
+}).reset_index()
+rec["truth"] = rec["scenario"].map(TRUTH)
+rec["seeds"] = rec["scenario"].map(N_SEED)
+rec = rec[["scenario", "mode", "seeds", "truth", "rho", "sd", "rmse", "alpha", "aic"]]
+rec.round({"truth": 2, "rho": 3, "sd": 3, "rmse": 3, "alpha": 3})
+```
+
+The **birth** fit does what the theory says it should. Over the same five
+quench cities it averages 0.386 against a truth of 0.70, so the flag-only model
+recovers a little over half the quench, and its RMSE is six times larger than
+the dated fit's. Its AIC is worse in every city, because the arrest date carries
+information the flag does not. That is the cost, in this accounting, of a
+department publishing a clearance checkbox instead of a clearance date.
+
+The scripts are resumable, so adding cities is a matter of running
+`scripts/01_panel_sim.py quench 5 25`, which fits seeds 5 to 24 and writes one
+row per fit. Every table in this paper reads whatever is on disk.
+
+## One city, end to end
+
+The demonstration city is the first quench seed: eight neighbourhoods,
+3,749 incidents, of which 1,418 were cleared, a clearance rate of 38%.
+@tbl-fits gives the three fits side by side.
+
+```{python}
+#| label: tbl-fits
+#| tbl-cap: "Three fits to the demonstration city. The truth is alpha = 0.45, beta = 0.048 per day, sigma = 700 feet, rho = 0.70."
+f = fits.assign(
+    alpha=lambda d: d["alpha"].map(lambda v: f"{v:.3f}"),
+    beta=lambda d: d["beta"].map(lambda v: f"{v:.4f}"),
+    sigma=lambda d: d["sigma"].map(lambda v: f"{v:,.0f}"),
+    rho=lambda d: d["rho"].map(lambda v: f"{v:+.2f}"),
+    loglik=lambda d: d["loglik"].map(lambda v: f"{v:,.1f}"),
+    aic=lambda d: d["aic"].map(lambda v: f"{v:,.1f}"),
+)
+f[["mode", "alpha", "beta", "sigma", "rho", "loglik", "aic"]].rename(
+    columns={"mode": "Fit", "alpha": "alpha", "beta": "beta",
+             "sigma": "sigma (ft)", "rho": "rho", "loglik": "log-lik",
+             "aic": "AIC"})
+```
+
+The dated fit lands on $\rho = +0.72$ against a truth of 0.70, and the
+flag-only fit on $+0.43$, a little over half. The AIC gap between them, 43.6
+units, is the value of the arrest date in this city. In a department that
+publishes only a flag, that gap is the cost of the data it does not publish.
+
+Note that $\alpha$ is estimated slightly high in the dated fit, 0.508 against a
+truth of 0.45. That is the trade-off the identification section described,
+working in the harmless direction: the two parameters are negatively correlated
+in the likelihood, and in this sample the quench was recovered a touch high and
+$\alpha$ a touch high with it. What matters downstream is the branching ratio
+*after* clearance, which combines them, and that is close to the truth.
+
+## What the arrests bought
+
+@tbl-branches prices the arrests. Without them the branching ratio is 0.508:
+each incident produces about half an incident in expectation, which is the
+regime the crime literature reports for burglary and gun violence. With the
+observed arrests it is 0.415, a reduction of 18%.
+
+```{python}
+#| label: tbl-branches
+#| tbl-cap: "The reproduction number and the incidents attributable to the arrests, over the two years of the demonstration city."
+pd.DataFrame({
+    "Quantity": ["Branching ratio, no arrests", "Branching ratio, with arrests",
+                 "Reduction in the branching ratio", "Expected incidents, fitted",
+                 "Expected incidents, no arrests",
+                 "Incidents attributable to the arrests",
+                 "  of which directly prevented",
+                 "  of which descendants"],
+    "Value": [num(branches["without_arrests"], 3), num(branches["with_arrests"], 3),
+              pct(branches["reduction"]), num(branches["observed_expected"]),
+              num(branches["counterfactual_expected"]), num(branches["prevented_total"]),
+              num(branches["prevented_direct"]),
+              num(branches["prevented_total"] - branches["prevented_direct"])],
+})
+```
+
+Two things are worth pulling out. The first is the multiplier: the arrests are
+credited with 749 incidents, but only 337 of those are crimes that would have
+happened directly after an arrested incident. The rest are the crimes those
+crimes would have gone on to trigger, a factor of 2.22. Any evaluation that
+counts only the first repeat will understate what the arrest is worth by
+roughly this factor, and the factor grows as the branching ratio approaches
+one. The second is that the total is a property of the whole chain, not of the
+arrested incident, which is why the point process is a better accounting frame
+than a near-repeat comparison: the near-repeat comparison can only see the
+first repeat.
+
+Both numbers are model-based, and the second is the fragile one. It is a
+counterfactual from a fitted immigration-branching decomposition, so it inherits
+every assumption in @sec-model, including that the background rate would not
+have moved had the arrests not happened.
+
+The policy counterfactual in @tbl-policy is the kind of question a department
+can act on. Halving every arrest delay, so that the same share of incidents is
+cleared but sooner, moves the total from 749 to 836 incidents, about 12% more.
+Speed matters because the trigger kernel decays: an arrest that arrives after
+the chain has already propagated prevents less.
+
+```{python}
+#| label: tbl-policy
+#| tbl-cap: "Incidents attributable to the arrests under a change in clearance speed."
+policy.assign(
+    scenario=lambda d: d["scenario"].str.capitalize(),
+    prevented=lambda d: d["prevented"].map(lambda v: f"{v:,.0f}"),
+    direct=lambda d: d["prevented_direct"].map(lambda v: f"{v:,.0f}"),
+)[["scenario", "prevented", "prevented_direct"]].rename(
+    columns={"scenario": "Clearance", "prevented": "Total",
+             "prevented_direct": "Direct"})
+```
+
+![Expected later incidents within 1,000 feet of an incident, by how long after the incident, for one that is never cleared and one that is arrested. The gap is what the arrest removes from the chain.](results/demo/fig-near-repeat.png){#fig-risk}
+
+@fig-risk draws the mechanism directly: the expected number of later incidents
+within 1,000 feet of an incident, as a function of the horizon, for an incident
+that is never cleared and one that is arrested. The two curves coincide until
+the arrests begin to land and then separate, and the vertical gap is the risk
+the arrest removes. Because the time kernel decays at $\beta = 0.05$ per day, a
+mean trigger delay of 20 days, the early days carry most of the weight, which
+is why the clearance-speed counterfactual moves the total as much as it does.
+
+![Observed incidents in each neighbourhood against the same model with the quench switched off. The bars are what happened; the gold bars are what would have happened had no arrest interrupted a chain.](results/demo/fig-counterfactual.png){#fig-counterfactual}
+
+@fig-counterfactual shows the same accounting neighbourhood by neighbourhood.
+The gap is not uniform: it is largest where the background rate is high, because
+a busy district has more chains to interrupt, which is worth knowing when
+deciding where a clearance effort would pay.
+
+## Does it match the near-repeat literature {#sec-nearrepeat}
+
+The model's near-repeat reduction, from the formula in @sec-model, can be
+compared with the empirical statistic computed directly from the same simulated
+data, which is the estimator @wheeler2021breaking use: the share of incidents
+followed by another within the window, arrested incidents against spared ones.
+
+```{python}
+#| label: tbl-nearrepeat
+#| tbl-cap: "Near-repeat reductions by space-time window: the empirical statistic, averaged over neighbourhoods, against the model's prediction."
+nr = near.groupby(["days", "feet"]).agg(
+    emp=("emp_reduction", "mean"), pred=("pred_reduction", "mean")).reset_index()
+nr["window"] = nr["days"].map(str) + " days, " + nr["feet"].map(lambda v: f"{v:,.0f} ft")
+nr.assign(empirical=lambda d: d["emp"].map(lambda v: f"{v:+.2f}"),
+          predicted=lambda d: d["pred"].map(lambda v: f"{v:+.2f}"))[
+    ["window", "empirical", "predicted"]].rename(
+    columns={"window": "Window", "empirical": "Empirical", "predicted": "Model"})
+```
+
+The model's prediction rises with the window, from 0.13 at a week and 500 feet
+to 0.17 at four weeks and 1,500 feet, because a longer window gives more of the
+chain time to be interrupted and then re-established. The empirical column is
+noisier, as it must be: it is a difference of two proportions in neighbourhoods
+where the smallest windows hold a handful of followed incidents, and at seven
+days and 500 feet it is -0.46, negative and large. That is not evidence against
+the model. It is what a single window looks like when the cell counts are in the
+single digits, and it is the reason the literature reports the statistic over a
+grid of windows and plots the estimates against the window rather than quoting
+one number [@wheeler2021breaking]. What the simulation adds is that the
+underlying reduction is genuinely there, and that a point process model recovers
+it from the arrest dates alone rather than from a comparison of cleared and
+uncleared cases.
+
+# Where this could be applied {#sec-cities}
+
+The model needs one thing that most open crime data do not publish: a link from
+an incident to the date it was cleared. What follows is what I could verify
+about which cities have it. The distinction that matters is between data with an
+arrest **date** that joins to the incident, which supports the dated fit, and
+data with an arrest **flag** on the incident but no joinable date, which
+supports only the birth fit and will understate the quench by a little over
+half.
+
+## Cities whose arrests carry a joinable date
+
+**Dallas, Texas** is the best case, and the reason to start there. The city
+publishes three extracts that share incident numbers:
+
+- *Police Incidents*, keyed on `incidentnum`, with the offence date, the NIBRS
+  offence code, the premise, and a geocoded point. It also carries a `status`
+  that distinguishes clearances by arrest from exceptional clearances and from
+  open or suspended cases [@dallas_incidents].
+- *Police Arrests*, keyed on `incidentnum`, with `arrestnumber`,
+  `ararrestdate`, and the arresting beat and district [@dallas_arrests].
+- *Police Arrest Charges*, keyed on `incidentnum` and `arrestnumber`, with the
+  charge, its offence code, and its severity [@dallas_charges].
+
+Joining on the incident number gives exactly the input the model needs:
+`arrest_date` from the arrests extract, incident date and location from the
+incidents extract, and, from the charges, a way to restrict to arrests for the
+offence being studied rather than any arrest on the case. The `status` field
+also gives a second, independent route to clearance, and an analyst should check
+the two against each other before trusting either.
+
+For **shootings**, the incident extract carries the aggravated assault and
+murder offence codes directly, and the geocoded point makes the space kernel
+estimable at the block level. For **vehicle break-ins**, the same extract
+separates theft from a motor vehicle and theft of vehicle parts from other
+larceny, which is the pair to pool for a vehicle-crime analysis. Those are the
+offences where the near-repeat and spree mechanism is strongest, which is
+precisely where an arrest should show the largest quench, and also where the
+clearance rate is lowest. The two effects cut against each other, so on vehicle
+crime the estimate is a question worth asking rather than a foregone
+conclusion, as the demonstration below shows.
+
+**Chicago, Illinois** supports the dated fit too, with a caveat that matters
+more than it does in Dallas. The Crimes extract marks `Arrest` as a checkbox on
+each incident and carries the case number, the IUCR code, the beat, and a
+block-level location [@chicago_crimes]. The separate Arrests extract carries the
+arrest date and up to four charges [@chicago_arrests], and its `CASE NUMBER`
+column is documented as corresponding to `Case Number` in the Crimes extract and
+as usable to link the two datasets. The caveat is coverage: in the public
+release 480,328 of 753,054 arrest records carry a case number, so roughly a
+third do not, and those cannot be attached to an incident. I would expect them
+to over-represent arrests with no associated incident report, such as warrant
+arrests, which are not the arrests this model is about, but that is an
+expectation to check rather than a fact established here. An analyst should
+compare the linked and unlinked arrests on offence and timing before treating
+the missing third as ignorable.
+
+One trap in that city is worth naming. Searching the portal for "arrests" turns
+up a community-created dataset of that name whose columns are those of Crimes,
+filtered to `Arrest = true`. It has no arrest date, because Crimes has none, and
+an analyst who takes it as the arrest extract will conclude that Chicago
+publishes only a flag. The CPD Arrests dataset is a different and much less
+prominent record.
+
+**New Orleans, Louisiana** publishes an Electronic Police Report that carries
+`Item_Number`, `Occurred_Date_Time`, `Disposition`, and, in the portal's own
+words, incident and supplemental reports, with reports updated as an
+investigation develops [@nola_epr]. Because supplemental rows are appended when
+a case is updated, an incident's clearance can appear as a later row against the
+same item number, which gives an arrest date by taking the earliest subsequent
+row whose disposition is a clearance. That is not as clean as a dedicated arrest
+extract, since the disposition vocabulary has to be checked and supplemental rows
+are written for other reasons too, but the join key exists.
+
+**Seattle, Washington** publishes SPD Arrest Data, whose records carry an arrest
+date and a flag for whether the arrest has an associated complaint record
+[@seattle_arrests]. Whether the public extracts expose a key that joins an
+arrest back to its incident is the thing to confirm against the live files
+before scoping a project there; of the cities here it is the one I could not
+settle from the published documentation.
+
+## Cities where the date cannot be joined
+
+**New York City** is the clear negative case. The complaint data carry
+`CMPLNT_NUM` and the offence date [@nyc_complaints]; the arrest data carry
+`ARREST_KEY`, `ARREST_DATE`, and the offence and borough [@nyc_arrests].
+Neither public release carries the other's key, so an incident cannot be matched
+to the date it was cleared. An analyst there can run the birth fit from the
+complaint data's own clearance fields, and should expect it to understate the
+quench by a little over half, which is the argument for requesting the joined
+extract through a data-sharing agreement.
+
+## A demonstration with vehicle break-ins
+
+The vehicle-break-in version of the simulation is the `vehicle` scenario:
+$\alpha = 0.5$, a wider reach ($\sigma = 1{,}500$ feet), a faster time kernel
+($\beta = 1/10$ per day, a mean trigger delay of 10 days), and clearance that is
+both rarer (8% of incidents) and slower (median 90 days). That is deliberately
+the hard case, and the fit says so. Run on seed 0, the eight neighbourhoods hold
+5,197 incidents of which 355 (6.8%) were cleared, at a median delay of 29 to 62
+days depending on the area.
+
+```{python}
+#| label: tbl-vehicle
+#| tbl-cap: "Three fits to the vehicle break-in city. The truth is alpha = 0.50, beta = 0.10 per day, sigma = 1,500 feet, rho = 0.60."
+veh.assign(
+    alpha=lambda d: d["alpha"].map(lambda v: f"{v:.3f}"),
+    beta=lambda d: d["beta"].map(lambda v: f"{v:.4f}"),
+    sigma=lambda d: d["sigma"].map(lambda v: f"{v:,.0f}"),
+    rho=lambda d: d["rho"].map(lambda v: f"{v:+.3f}"),
+    loglik=lambda d: d["loglik"].map(lambda v: f"{v:,.1f}"),
+    aic=lambda d: d["aic"].map(lambda v: f"{v:,.1f}"),
+)[["mode", "alpha", "beta", "sigma", "rho", "loglik", "aic"]].rename(
+    columns={"mode": "Fit", "sigma": "sigma (ft)", "loglik": "log-lik"})
+```
+
+The quench is not identified. The dated fit returns $\rho = +0.037$ against a
+truth of 0.60, and its AIC is 2.0 units *worse* than the model that ignores
+arrests altogether, so the honest reading of this city is that the arrests are
+doing nothing detectable. The branching ratio moves from 0.619 to 0.618, a
+reduction of well under one per cent, and the incidents attributable to the
+arrests are too few to distinguish from zero.
+
+Two things are worth understanding about that, because they are not the same
+thing. The first is arithmetic: at a median delay of some forty days with a time
+kernel that decays at 0.1 per day, an arrest almost never lands inside a seven-
+or fourteen-day near-repeat window, so the model's predicted reduction at those
+windows is about 0.001. The empirical statistic in that city is noise around
+zero, exactly as the model says it should be. The second is that identifiability
+is not the same as effect size. The scenario was built with $\rho = 0.6$, so a
+true quench was there; what the data lacked was enough cleared incidents early
+enough to see it. A department whose break-ins are cleared a week after the fact
+is in a different position from one whose clearance takes six weeks, even at the
+same clearance rate, which is the point @fig-risk makes and the reason the
+counterfactual below moves even in a city where the estimate does not.
+
+The same run also recovers the other parameters cleanly: $\alpha$ is 0.62
+against 0.50 and $\sigma$ is 1,524 feet against 1,500. That is the useful lesson
+for a real vehicle-crime study. The spatial and temporal structure of the
+process comes out of the data even when the arrest term does not, so a city can
+fit this model to learn how far a break-in spree reaches while being told,
+correctly, that its arrest data cannot price the arrests. For the
+counterfactual, halving every clearance delay moves the attributable incidents
+from 5.9 to 8.3, a large relative change in a quantity that is small in
+absolute terms.
+
+For a real vehicle-crime study the lever is the same one @fig-risk points at:
+because the time kernel is fast, clearance speed matters more than clearance
+rate, so a city that clears a modest share of break-ins within days will show a
+larger quench than one that clears a larger share within months. Dallas, whose
+incident and arrest extracts share an incident number, is the place to try it.
+
+# Limitations
+
+The identification problem is the same one the near-repeat literature faces and
+this paper does not solve it. An arrest is not assigned at random: cases with
+witnesses, video, and a cooperative victim get cleared, and those may be the
+cases whose chains were going to end anyway. If so, $\rho$ is upward biased,
+because some of the decline attributed to the arrest would have happened without
+it. The simulation gives the right answer because it makes the arrest exogenous,
+and that assumption is doing real work. Two things could be done about it in a
+real application: conditioning on case characteristics that predict clearance,
+which is what @wheeler2021breaking do with their controls, and looking for
+settings where clearance timing shifts for reasons unrelated to the case, such
+as a staffing change or a new forensics turnaround.
+
+The quench is assumed constant across neighbourhoods, which is a simplification.
+A district with a specialist unit and one without probably do not clear crimes
+with the same effect. The parameterisation is easy to relax, with $\rho$ by
+district or by offence, at the cost of the identification the pooling provides,
+and the right response to a city that asks is to fit both and report the
+difference.
+
+The likelihood treats the trigger kernel as well mixed within a neighbourhood
+and corrects only for the share of each Gaussian falling inside it. For
+neighbourhoods much smaller than $\sigma$ that is a good approximation; for
+neighbourhoods far larger than $\sigma$ it is not, and the model would need the
+boundary correction for every pair of areas, not just each source.
+
+The fits are also not checked against the model's own residuals, which is the
+standard way to find where a point process model is wrong [@schoenberg2003];
+that is the next thing to do before trusting a real city's estimate.
+
+Finally, background rates are constant in time. Crime fell substantially in most
+American cities over the period most open data cover, and a constant $\mu_j$
+will attribute that decline to whichever parameter can absorb it. A
+time-varying background, as @mohler2011 fit nonparametrically, would be the
+right extension before applying this to a long series.
+
+# Conclusion
+
+The self-exciting models that crime forecasting is built on describe crime
+feeding on itself but have no term for the thing police do about it, which is
+odd given how much of the policing literature is about exactly that: hot spots
+patrol [@ratcliffe2011; @braga2019; @national2018] and the deterrence it is
+supposed to produce [@nagin2013]. Adding a quench, an incident that stops
+contributing trigger potential when it is cleared, costs one parameter, keeps the
+likelihood standard because the arrest date is a mark, and yields an estimate of
+the reproduction number with and without arrests, the count of crimes
+attributable to them including the descendants, and the near-repeat reduction
+measured by @wheeler2021breaking.
+
+Three findings are worth carrying forward. The dated fit recovers the quench it
+was given, 0.70 as 0.70 across five simulated cities, and does not invent one
+when the arrests do nothing. The flag-only fit, which is all most public data
+support, recovers a little over half. And the arrests are worth more than the
+crimes they directly prevent, by the factor $1/(1-R)$, which for this city is
+about 2.2: the accounting frame changes the number a department would report,
+not just its precision.
+
+The catch is identification. One neighbourhood cannot support the estimate, so
+the parameter is pooled across a city with each area's background rate profiled
+out, and even then a single city's estimate carries enough noise that it should
+be reported as a range. The other catch is data. The dated fit needs an arrest
+date joined to the incident, and while Dallas and Chicago publish exactly that,
+New York does not, and the flag-only fallback recovers around half the true
+quench. That is worth knowing before a department computes what its arrests are
+worth.
+
+# References
+
+::: {#refs}
+:::

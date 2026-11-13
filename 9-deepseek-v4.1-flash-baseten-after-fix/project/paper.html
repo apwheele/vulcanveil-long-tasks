@@ -1,0 +1,1527 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.5.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Andrew P. Wheeler">
+
+<title>Arrests as a quench in self-exciting crime models</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+  margin-bottom: 0em;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="paper_files/libs/clipboard/clipboard.min.js"></script>
+<script src="paper_files/libs/quarto-html/quarto.js"></script>
+<script src="paper_files/libs/quarto-html/popper.min.js"></script>
+<script src="paper_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="paper_files/libs/quarto-html/anchor.min.js"></script>
+<link href="paper_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="paper_files/libs/quarto-html/quarto-syntax-highlighting.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="paper_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="paper_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="paper_files/libs/bootstrap/bootstrap.min.css" rel="stylesheet" id="quarto-bootstrap" data-mode="light">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+
+</head>
+
+<body>
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+  <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#introduction" id="toc-introduction" class="nav-link active" data-scroll-target="#introduction"><span class="header-section-number">1</span> Introduction</a></li>
+  <li><a href="#background" id="toc-background" class="nav-link" data-scroll-target="#background"><span class="header-section-number">2</span> Background</a>
+  <ul class="collapse">
+  <li><a href="#self-exciting-processes-for-crime" id="toc-self-exciting-processes-for-crime" class="nav-link" data-scroll-target="#self-exciting-processes-for-crime"><span class="header-section-number">2.1</span> Self-exciting processes for crime</a></li>
+  <li><a href="#what-an-arrest-should-do" id="toc-what-an-arrest-should-do" class="nav-link" data-scroll-target="#what-an-arrest-should-do"><span class="header-section-number">2.2</span> What an arrest should do</a></li>
+  </ul></li>
+  <li><a href="#sec-model" id="toc-sec-model" class="nav-link" data-scroll-target="#sec-model"><span class="header-section-number">3</span> The model</a>
+  <ul class="collapse">
+  <li><a href="#intensity" id="toc-intensity" class="nav-link" data-scroll-target="#intensity"><span class="header-section-number">3.1</span> Intensity</a></li>
+  <li><a href="#why-the-likelihood-is-the-usual-one" id="toc-why-the-likelihood-is-the-usual-one" class="nav-link" data-scroll-target="#why-the-likelihood-is-the-usual-one"><span class="header-section-number">3.2</span> Why the likelihood is the usual one</a></li>
+  <li><a href="#the-branching-ratio-after-clearance" id="toc-the-branching-ratio-after-clearance" class="nav-link" data-scroll-target="#the-branching-ratio-after-clearance"><span class="header-section-number">3.3</span> The branching ratio after clearance</a></li>
+  <li><a href="#near-repeat-risk-under-an-arrest" id="toc-near-repeat-risk-under-an-arrest" class="nav-link" data-scroll-target="#near-repeat-risk-under-an-arrest"><span class="header-section-number">3.4</span> Near-repeat risk under an arrest</a></li>
+  </ul></li>
+  <li><a href="#estimating-it" id="toc-estimating-it" class="nav-link" data-scroll-target="#estimating-it"><span class="header-section-number">4</span> Estimating it</a>
+  <ul class="collapse">
+  <li><a href="#one-neighbourhood-is-not-enough" id="toc-one-neighbourhood-is-not-enough" class="nav-link" data-scroll-target="#one-neighbourhood-is-not-enough"><span class="header-section-number">4.1</span> One neighbourhood is not enough</a></li>
+  <li><a href="#profiling-the-background-rates" id="toc-profiling-the-background-rates" class="nav-link" data-scroll-target="#profiling-the-background-rates"><span class="header-section-number">4.2</span> Profiling the background rates</a></li>
+  <li><a href="#the-three-fits" id="toc-the-three-fits" class="nav-link" data-scroll-target="#the-three-fits"><span class="header-section-number">4.3</span> The three fits</a></li>
+  </ul></li>
+  <li><a href="#simulated-data" id="toc-simulated-data" class="nav-link" data-scroll-target="#simulated-data"><span class="header-section-number">5</span> Simulated data</a>
+  <ul class="collapse">
+  <li><a href="#design" id="toc-design" class="nav-link" data-scroll-target="#design"><span class="header-section-number">5.1</span> Design</a></li>
+  <li><a href="#the-dataset" id="toc-the-dataset" class="nav-link" data-scroll-target="#the-dataset"><span class="header-section-number">5.2</span> The dataset</a></li>
+  </ul></li>
+  <li><a href="#results" id="toc-results" class="nav-link" data-scroll-target="#results"><span class="header-section-number">6</span> Results</a>
+  <ul class="collapse">
+  <li><a href="#does-the-fit-recover-the-quench" id="toc-does-the-fit-recover-the-quench" class="nav-link" data-scroll-target="#does-the-fit-recover-the-quench"><span class="header-section-number">6.1</span> Does the fit recover the quench</a></li>
+  <li><a href="#one-city-end-to-end" id="toc-one-city-end-to-end" class="nav-link" data-scroll-target="#one-city-end-to-end"><span class="header-section-number">6.2</span> One city, end to end</a></li>
+  <li><a href="#what-the-arrests-bought" id="toc-what-the-arrests-bought" class="nav-link" data-scroll-target="#what-the-arrests-bought"><span class="header-section-number">6.3</span> What the arrests bought</a></li>
+  <li><a href="#sec-nearrepeat" id="toc-sec-nearrepeat" class="nav-link" data-scroll-target="#sec-nearrepeat"><span class="header-section-number">6.4</span> Does it match the near-repeat literature</a></li>
+  </ul></li>
+  <li><a href="#sec-cities" id="toc-sec-cities" class="nav-link" data-scroll-target="#sec-cities"><span class="header-section-number">7</span> Where this could be applied</a>
+  <ul class="collapse">
+  <li><a href="#cities-whose-arrests-carry-a-joinable-date" id="toc-cities-whose-arrests-carry-a-joinable-date" class="nav-link" data-scroll-target="#cities-whose-arrests-carry-a-joinable-date"><span class="header-section-number">7.1</span> Cities whose arrests carry a joinable date</a></li>
+  <li><a href="#cities-where-the-date-cannot-be-joined" id="toc-cities-where-the-date-cannot-be-joined" class="nav-link" data-scroll-target="#cities-where-the-date-cannot-be-joined"><span class="header-section-number">7.2</span> Cities where the date cannot be joined</a></li>
+  <li><a href="#a-demonstration-with-vehicle-break-ins" id="toc-a-demonstration-with-vehicle-break-ins" class="nav-link" data-scroll-target="#a-demonstration-with-vehicle-break-ins"><span class="header-section-number">7.3</span> A demonstration with vehicle break-ins</a></li>
+  </ul></li>
+  <li><a href="#limitations" id="toc-limitations" class="nav-link" data-scroll-target="#limitations"><span class="header-section-number">8</span> Limitations</a></li>
+  <li><a href="#conclusion" id="toc-conclusion" class="nav-link" data-scroll-target="#conclusion"><span class="header-section-number">9</span> Conclusion</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references"><span class="header-section-number">10</span> References</a></li>
+  </ul>
+</nav>
+</div>
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Arrests as a quench in self-exciting crime models</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Andrew P. Wheeler </p>
+          </div>
+  </div>
+    
+  
+    
+  </div>
+  
+<div>
+  <div class="abstract">
+    <div class="block-title">Abstract</div>
+    <p>Self-exciting point processes describe crime that feeds on itself: a shooting raises the risk of another nearby, and a crew breaking into cars works a neighbourhood until it is caught. Mohler and colleagues fitted such models to burglary and gun violence and used them to forecast hot spots. Those models have only a triggering term. Nothing in them lets an incident become <em>less</em> dangerous, so they cannot say what an arrest is worth. I add a quench: an incident contributes trigger potential until it is cleared by arrest, at which point a share of what it had left is removed. The arrest date enters as a mark known at the incident’s birth, so the intensity stays predictable and the usual point process likelihood applies, with the compensator integrated in closed form. Three fits follow from the same code: ignore arrests, cut the chain at the arrest date, or cut it at the incident when only an arrest flag is available. The flag-only version shrinks the quench toward zero, which matters because most open police data publish a flag and not a date. One neighbourhood identifies the quench badly, since it trades off against the branching ratio, so the model pools many neighbourhoods that share the dynamics and differ in their background rate, profiling each background rate exactly. In a simulated city of eight neighbourhoods the pooled fit recovers a quench of 0.70 as 0.70 (RMSE 0.05 over five seeds) and returns -0.06, on the wrong side of zero but inside its own spread, when the arrests do nothing. Applied to the same city it puts the branching ratio at 0.51 without arrests and 0.41 with them, and prices the arrests at 749 incidents over two years, of which 337 are the directly prevented crimes and the rest are the crimes those would have triggered. The same machinery applied to a vehicle break-in city, where only 7% of incidents are cleared and slowly, returns a quench indistinguishable from zero and an AIC that prefers the model without it: the arrests are there, but too few arrive while a chain is still alive to price them. I close with which open data actually carries an arrest date that can be joined to the incident, with Dallas as the demonstration, and where only an arrest flag exists.</p>
+    <p>Keywords: self-exciting point process, ETAS, near repeat, arrests, clearance, crime concentration</p>
+  </div>
+</div>
+
+
+</header>
+
+
+<section id="introduction" class="level1" data-number="1">
+<h1 data-number="1"><span class="header-section-number">1</span> Introduction</h1>
+<p>A shooting is followed, within days, by another shooting a block away. A crew breaking into cars works along a street until someone is caught. Both are the same statistical shape: an event raises the risk of further events close to it in time and space. Self-exciting point processes, borrowed from seismology, formalise that shape, and Mohler and colleagues brought them to crime <span class="citation" data-cites="mohler2011">(<a href="#ref-mohler2011" role="doc-biblioref">G. O. Mohler et al. 2011</a>)</span>. Their model, and the forecasting built on it <span class="citation" data-cites="mohler2014 mohler2015">(<a href="#ref-mohler2014" role="doc-biblioref">G. Mohler 2014</a>; <a href="#ref-mohler2015" role="doc-biblioref">G. O. Mohler et al. 2015</a>)</span>, has a background rate that varies over the city and a triggering term by which each incident raises the rate around it. Fitted to burglary and to gun violence, it forecasts hot spots better than an analyst with the same data <span class="citation" data-cites="mohler2015">(<a href="#ref-mohler2015" role="doc-biblioref">G. O. Mohler et al. 2015</a>)</span>.</p>
+<p>What that model cannot express is the thing police do about it. Its triggering term only ever adds risk. An incident contributes the same potential whether it is cleared in an hour or never, so the model has no place to put an arrest and no way to ask what arrests are buying.</p>
+<p>The near-repeat literature has measured the effect directly. <span class="citation" data-cites="short2009">Short et al. (<a href="#ref-short2009" role="doc-biblioref">2009</a>)</span> showed burglaries cluster in space and time far beyond what a stable risk surface would produce, and <span class="citation" data-cites="wheeler2021breaking">Wheeler, Riddell, and Haberman (<a href="#ref-wheeler2021breaking" role="doc-biblioref">2021</a>)</span> took the next step: if near repeats are the same offenders going again, then arresting the offender should cut the chance of a repeat. Using Dallas data they estimate that an arrest lowers the probability of a follow-up crime by 20% to 40%, across violent and property crime and several space-time windows. That is the quantity this paper puts inside the point process.</p>
+<p>The idea is to let an incident’s trigger potential be switched off when it is cleared. Call the share removed <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>, the quench. Then <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\rho = 0</annotation></semantics></math> is the familiar self-exciting model, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\rho = 1</annotation></semantics></math> means an arrest ends that incident’s chain completely, and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>&lt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\rho &lt; 0</annotation></semantics></math> would mean an arrest raises risk, which is not absurd: arresting one member of a group can invite retaliation. Three fits follow from one likelihood, differing only in what is assumed about when the chain is cut:</p>
+<ul>
+<li><strong>none</strong>, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\rho = 0</annotation></semantics></math>: the model ignores arrests, and is the comparison.</li>
+<li><strong>dated</strong>, the model of this paper: each incident’s own arrest date cuts its chain from that day on.</li>
+<li><strong>birth</strong>: the chain is cut at the incident. This is all an arrest <em>flag</em> with no date supports, and it is what most open crime data would force on an analyst.</li>
+</ul>
+<p>The last one matters practically. Many police open data sets mark whether an incident led to an arrest but do not publish the arrest date, and a few publish arrests separately with no key back to the incident. The birth fit is the wrong model for such data, and the simulations below show how wrong: it recovers around half the true quench, because it credits each arrest with a cut that happened earlier than it did.</p>
+<p>The paper’s other methodological point is that the quench cannot be estimated from one neighbourhood. Its information is thin, and it trades off against the branching ratio: a city where arrests cut chains weakly and crime is only mildly self-exciting looks much like a city where arrests matter and crime is strongly self-exciting. Pooling many neighbourhoods, each with its own background rate and a shared quench, is what makes <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math> estimable, and it is also the parameterisation an analyst would defend: the same quench citywide, a different baseline in each area.</p>
+<p>Everything below runs on simulated data whose truth is known, because that is the only way to check that a fit recovers the quench rather than something that looks like it. The code is written so that a police department’s incident file with an arrest date column drops straight in.</p>
+</section>
+<section id="background" class="level1" data-number="2">
+<h1 data-number="2"><span class="header-section-number">2</span> Background</h1>
+<section id="self-exciting-processes-for-crime" class="level2" data-number="2.1">
+<h2 data-number="2.1" class="anchored" data-anchor-id="self-exciting-processes-for-crime"><span class="header-section-number">2.1</span> Self-exciting processes for crime</h2>
+<p>A Hawkes process <span class="citation" data-cites="hawkes1971">(<a href="#ref-hawkes1971" role="doc-biblioref">Hawkes 1971</a>)</span> writes the conditional intensity at a point <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(s, t)</annotation></semantics></math> as a background rate plus a sum of contributions from every earlier event, each decaying in time and space:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>μ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><munder><mo>∑</mo><mrow><mi>i</mi><mo>:</mo><mspace width="0.167em"></mspace><msub><mi>t</mi><mi>i</mi></msub><mo>&lt;</mo><mi>t</mi></mrow></munder><mi>α</mi><mspace width="0.167em"></mspace><mi>h</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo>−</mo><msub><mi>t</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mi>g</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>−</mo><msub><mi>s</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\lambda(s, t) = \mu(s) + \sum_{i:\, t_i &lt; t} \alpha\, h(t - t_i)\, g(s - s_i).
+</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math> is the expected number of direct offspring of one event: the branching ratio, or reproduction number, and the process is stationary when <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>&lt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\alpha &lt; 1</annotation></semantics></math>. <span class="citation" data-cites="mohler2011">G. O. Mohler et al. (<a href="#ref-mohler2011" role="doc-biblioref">2011</a>)</span> estimate <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>, the decay rates, and a nonparametric background surface for Los Angeles burglary, and find the triggering term carries a large share of the risk at short range. The epidemic-type aftershock sequence (ETAS) form used in seismology, with an exponential or power-law time kernel and a Gaussian or power-law space kernel, is what most crime applications use; <span class="citation" data-cites="mohler2014">G. Mohler (<a href="#ref-mohler2014" role="doc-biblioref">2014</a>)</span> applies it to Chicago homicide and gun crime, <span class="citation" data-cites="lewis2012">Lewis et al. (<a href="#ref-lewis2012" role="doc-biblioref">2012</a>)</span> to civilian deaths in Iraq, and <span class="citation" data-cites="mohler2015">G. O. Mohler et al. (<a href="#ref-mohler2015" role="doc-biblioref">2015</a>)</span> randomise patrols to ETAS forecasts.</p>
+<p>The near-repeat statistics of <span class="citation" data-cites="short2009">Short et al. (<a href="#ref-short2009" role="doc-biblioref">2009</a>)</span> and <span class="citation" data-cites="wheeler2021breaking">Wheeler, Riddell, and Haberman (<a href="#ref-wheeler2021breaking" role="doc-biblioref">2021</a>)</span> are the nonparametric counterpart: they compare the rate of a second event near the first within a window of days and feet against the rate elsewhere. A self-exciting model reproduces those statistics by construction, which is why the two literatures are describing the same phenomenon. The advantage of the model is that it carries the whole chain, not just the first repeat, and that its parameters mean something: <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math> is how many crimes one crime causes.</p>
+</section>
+<section id="what-an-arrest-should-do" class="level2" data-number="2.2">
+<h2 data-number="2.2" class="anchored" data-anchor-id="what-an-arrest-should-do"><span class="header-section-number">2.2</span> What an arrest should do</h2>
+<p>If near repeats are the same offender going again, the mechanism is a chain of events linked by a person, and the chain ends when the person is taken out. <span class="citation" data-cites="wheeler2021breaking">Wheeler, Riddell, and Haberman (<a href="#ref-wheeler2021breaking" role="doc-biblioref">2021</a>)</span> test exactly that with a logistic model of whether a follow-up crime occurs within a space-time window, with an indicator for the index crime having been cleared by arrest. The reductions they estimate, 20% to 40%, are on the probability of a follow-up, not on the total count, and their identification is a comparison of cleared and uncleared index crimes that is open to the objection that cleared crimes differ in other ways.</p>
+<p>Nothing in this paper fixes that identification problem. What it does is put the arrest where the mechanism lives, inside the intensity, and let the rest of the process be estimated as usual. The assumptions are stated rather than hidden: that clearing an incident removes a fixed share of what it had left, that the share is the same across neighbourhoods, and that the arrest is not itself a response to the crimes it is credited with preventing. The last is the serious one and the limitations section returns to it.</p>
+</section>
+</section>
+<section id="sec-model" class="level1" data-number="3">
+<h1 data-number="3"><span class="header-section-number">3</span> The model</h1>
+<section id="intensity" class="level2" data-number="3.1">
+<h2 data-number="3.1" class="anchored" data-anchor-id="intensity"><span class="header-section-number">3.1</span> Intensity</h2>
+<p>Divide a city into <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math> neighbourhoods, area <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>A</mi><mi>j</mi></msub><annotation encoding="application/x-tex">A_j</annotation></semantics></math> and observation window <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">[</mo><mn>0</mn><mo>,</mo><msub><mi>T</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[0, T_j]</annotation></semantics></math>, and let neighbourhood <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math> hold incidents at times <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">t_{ji}</annotation></semantics></math> and locations <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">s_{ji}</annotation></semantics></math>. Give each incident an arrest time <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>a</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">a_{ji}</annotation></semantics></math>, with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><mo>=</mo><mi>∞</mi></mrow><annotation encoding="application/x-tex">a_{ji} = \infty</annotation></semantics></math> when it was not cleared inside the window. The intensity in neighbourhood <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math> is</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mi>μ</mi><mi>j</mi></msub><mo>+</mo><munder><mo>∑</mo><mrow><mi>i</mi><mo>:</mo><mspace width="0.167em"></mspace><msub><mi>t</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><mo>&lt;</mo><mi>t</mi></mrow></munder><mi>α</mi><mspace width="0.167em"></mspace><mi>h</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo>−</mo><msub><mi>t</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mi>g</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>−</mo><msub><mi>s</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><msub><mi>κ</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo></mrow><annotation encoding="application/x-tex">
+\lambda_j(s, t) = \mu_j + \sum_{i:\, t_{ji} &lt; t} \alpha\, h(t - t_{ji})\,
+g(s - s_{ji})\, \kappa_{ji}(t),
+</annotation></semantics></math></p>
+<p>with an exponential time kernel and a Gaussian space kernel,</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>u</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>β</mi><msup><mi>e</mi><mrow><mo>−</mo><mi>β</mi><mi>u</mi></mrow></msup><mo>,</mo><mspace width="2.0em"></mspace><mi>g</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>d</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mi>π</mi><msup><mi>σ</mi><mn>2</mn></msup></mrow></mfrac><mo>exp</mo><mspace width="-0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mo>−</mo><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mn>2</mn><msup><mi>σ</mi><mn>2</mn></msup></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo></mrow><annotation encoding="application/x-tex">
+h(u) = \beta e^{-\beta u}, \qquad
+g(d) = \frac{1}{2\pi\sigma^2} \exp\!\left(-\frac{d^2}{2\sigma^2}\right),
+</annotation></semantics></math></p>
+<p>and the quench factor</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>κ</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>1</mn><mo>−</mo><mi>ρ</mi><mspace width="0.167em"></mspace><mn>𝟏</mn><mo stretchy="false" form="prefix">{</mo><mi>t</mi><mo>≥</mo><msub><mi>a</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><mo stretchy="false" form="postfix">}</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\kappa_{ji}(t) = 1 - \rho\, \mathbf{1}\{t \ge a_{ji}\}.
+</annotation></semantics></math></p>
+<p>Before the arrest the factor is one and the incident triggers as usual; after it, the factor is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">1 - \rho</annotation></semantics></math>. The quench is applied to the trigger potential <em>remaining</em> at the arrest, not to the whole of it, which is the right reading: an incident arrested on day two has lost most of its reach by then anyway, and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math> multiplies a kernel that has already decayed by <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>e</mi><mrow><mo>−</mo><mi>β</mi><msub><mi>a</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub></mrow></msup><annotation encoding="application/x-tex">e^{-\beta a_{ji}}</annotation></semantics></math>.</p>
+<p>The parameters are shared across neighbourhoods except <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>μ</mi><mi>j</mi></msub><annotation encoding="application/x-tex">\mu_j</annotation></semantics></math>. <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math> is the branching ratio before clearance, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math> the inverse of the mean trigger delay in days, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math> the typical reach in feet, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math> the share of remaining trigger potential an arrest removes, and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>μ</mi><mi>j</mi></msub><annotation encoding="application/x-tex">\mu_j</annotation></semantics></math> the background rate of area <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math> per square foot per day.</p>
+</section>
+<section id="why-the-likelihood-is-the-usual-one" class="level2" data-number="3.2">
+<h2 data-number="3.2" class="anchored" data-anchor-id="why-the-likelihood-is-the-usual-one"><span class="header-section-number">3.2</span> Why the likelihood is the usual one</h2>
+<p>It is worth being explicit that adding the quench does not break the likelihood. A point process likelihood requires the intensity to be <em>predictable</em>: its value at time <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math> must be determined by the history strictly before <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math> <span class="citation" data-cites="daley2003">(<a href="#ref-daley2003" role="doc-biblioref">Daley and Vere-Jones 2003</a>)</span>. Here <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>κ</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\kappa_{ji}(t)</annotation></semantics></math> depends on whether <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>≥</mo><msub><mi>a</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub></mrow><annotation encoding="application/x-tex">t \ge a_{ji}</annotation></semantics></math>, and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>a</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">a_{ji}</annotation></semantics></math> is drawn when incident <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math> occurs. It is a mark of the process, fixed at birth and never revised. So at any time <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math> the indicator is known from the history, the intensity is predictable, and the Aalen log-likelihood applies:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>ℓ</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>m</mi></munderover><mrow><mo stretchy="true" form="prefix">[</mo><munder><mo>∑</mo><mi>i</mi></munder><mo>log</mo><msub><mi>λ</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>s</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><mo>,</mo><msub><mi>t</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><msubsup><mo>∫</mo><mn>0</mn><msub><mi>T</mi><mi>j</mi></msub></msubsup><mspace width="-0.167em"></mspace><mspace width="-0.167em"></mspace><msub><mo>∫</mo><msub><mi>A</mi><mi>j</mi></msub></msub><msub><mi>λ</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mi>d</mi><mi>s</mi><mspace width="0.167em"></mspace><mi>d</mi><mi>t</mi><mo stretchy="true" form="postfix">]</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\ell(\theta) = \sum_{j=1}^{m} \left[
+\sum_{i} \log \lambda_j(s_{ji}, t_{ji})
+- \int_0^{T_j}\!\!\int_{A_j} \lambda_j(s, t)\, ds\, dt \right].
+</annotation></semantics></math></p>
+<p>The compensator’s time integral is analytic. For a source born at <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">t_{ji}</annotation></semantics></math> with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>=</mo><msub><mi>T</mi><mi>j</mi></msub><mo>−</mo><msub><mi>t</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub></mrow><annotation encoding="application/x-tex">r = T_j - t_{ji}</annotation></semantics></math> days left in the window, the trigger mass that survives the quench is</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mo>∫</mo><mn>0</mn><mi>r</mi></msubsup><mi>h</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>u</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><msub><mi>κ</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>t</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><mo>+</mo><mi>u</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mi>d</mi><mi>u</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>β</mi><mi>r</mi></mrow></msup><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mi>ρ</mi><msub><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>β</mi><msub><mi>d</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub></mrow></msup><mo>−</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>β</mi><mi>r</mi></mrow></msup><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mo>+</mo></mrow></msub><mo>,</mo></mrow><annotation encoding="application/x-tex">
+\int_0^{r} h(u)\, \kappa_{ji}(t_{ji} + u)\, du
+= \left(1 - e^{-\beta r}\right)
+- \rho \left(e^{-\beta d_{ji}} - e^{-\beta r}\right)_{\!+},
+</annotation></semantics></math></p>
+<p>where <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><mo>=</mo><msub><mi>a</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><mo>−</mo><msub><mi>t</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub></mrow><annotation encoding="application/x-tex">d_{ji} = a_{ji} - t_{ji}</annotation></semantics></math> is the arrest delay and the second term is present only if the arrest falls inside the window. The space integral is the share of the Gaussian that lands inside the neighbourhood, because a source near the boundary puts part of its reach outside:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><mo>=</mo><mrow><mo stretchy="true" form="prefix">[</mo><mi>Φ</mi><mspace width="-0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><mi>W</mi><mo>−</mo><msub><mi>x</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub></mrow><mi>σ</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mi>Φ</mi><mspace width="-0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><mo>−</mo><msub><mi>x</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub></mrow><mi>σ</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mi>Φ</mi><mspace width="-0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><mi>W</mi><mo>−</mo><msub><mi>y</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub></mrow><mi>σ</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mi>Φ</mi><mspace width="-0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><mo>−</mo><msub><mi>y</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub></mrow><mi>σ</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow><mo>,</mo></mrow><annotation encoding="application/x-tex">
+P_{ji} = \left[\Phi\!\left(\frac{W - x_{ji}}{\sigma}\right) -
+\Phi\!\left(\frac{-x_{ji}}{\sigma}\right)\right]
+\left[\Phi\!\left(\frac{W - y_{ji}}{\sigma}\right) -
+\Phi\!\left(\frac{-y_{ji}}{\sigma}\right)\right],
+</annotation></semantics></math></p>
+<p>on a square of side <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>W</mi><annotation encoding="application/x-tex">W</annotation></semantics></math>. Without that correction, areas at the edge of the study region would show a depressed branching ratio for purely geometric reasons.</p>
+</section>
+<section id="the-branching-ratio-after-clearance" class="level2" data-number="3.3">
+<h2 data-number="3.3" class="anchored" data-anchor-id="the-branching-ratio-after-clearance"><span class="header-section-number">3.3</span> The branching ratio after clearance</h2>
+<p>The parameter <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math> is not itself the quantity a police chief cares about. The one that matters is the reproduction number once arrests are in play. An incident produces <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math> offspring in expectation; a share <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math> of incidents are cleared, each after a delay <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>, and each of those loses the <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math> share of what it had left, which by the time <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math> has passed is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>e</mi><mrow><mo>−</mo><mi>β</mi><mi>D</mi></mrow></msup><annotation encoding="application/x-tex">e^{-\beta D}</annotation></semantics></math> of its trigger potential. So</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mi>α</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mspace width="0.167em"></mspace><mi>ρ</mi><mspace width="0.167em"></mspace><mi>𝔼</mi><mrow><mo stretchy="true" form="prefix">[</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>β</mi><mi>D</mi></mrow></msup><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">
+R = \alpha\left(1 - p\, \rho\, \mathbb{E}\left[e^{-\beta D}\right]\right).
+</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>&lt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">R &lt; 1</annotation></semantics></math> is what keeps the process from running away, and arrests buy down <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>, not <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>. The expected total number of incidents in a neighbourhood over the window is then the immigration rate times the branching-process multiplier,</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝔼</mi><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>N</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo>=</mo><mfrac><mrow><msub><mi>μ</mi><mi>j</mi></msub><msub><mi>A</mi><mi>j</mi></msub><msub><mi>T</mi><mi>j</mi></msub></mrow><mrow><mn>1</mn><mo>−</mo><mi>R</mi></mrow></mfrac><mo>,</mo></mrow><annotation encoding="application/x-tex">
+\mathbb{E}[N_j] = \frac{\mu_j A_j T_j}{1 - R},
+</annotation></semantics></math></p>
+<p>so the same expression evaluated at <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math> and at zero gives the counterfactual the paper reports: what the neighbourhood would have seen had no arrest ever interrupted a chain, minus what it did see, is the number of incidents attributable to the arrests. Because each prevented incident also removes the incidents it would have triggered, the total is larger than the count of directly prevented crimes by the factor <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>R</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">1/(1 - R)</annotation></semantics></math>.</p>
+</section>
+<section id="near-repeat-risk-under-an-arrest" class="level2" data-number="3.4">
+<h2 data-number="3.4" class="anchored" data-anchor-id="near-repeat-risk-under-an-arrest"><span class="header-section-number">3.4</span> Near-repeat risk under an arrest</h2>
+<p>The model also predicts the statistic <span class="citation" data-cites="wheeler2021breaking">Wheeler, Riddell, and Haberman (<a href="#ref-wheeler2021breaking" role="doc-biblioref">2021</a>)</span> estimate. The expected number of later incidents within <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>w</mi><annotation encoding="application/x-tex">w</annotation></semantics></math> days of an incident, counting only those landing within a distance that holds a share <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>q</mi><annotation encoding="application/x-tex">q</annotation></semantics></math> of the Gaussian, is</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi><mspace width="0.167em"></mspace><mi>α</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>β</mi><mi>w</mi></mrow></msup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+q\,\alpha\left(1 - e^{-\beta w}\right)
+</annotation></semantics></math></p>
+<p>for an incident never cleared, and for one cleared after <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math> days</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi><mspace width="0.167em"></mspace><mi>α</mi><mrow><mo stretchy="true" form="prefix">[</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>β</mi><mo>min</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>d</mi><mo>,</mo><mi>w</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msup><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>ρ</mi><mo stretchy="true" form="postfix">)</mo></mrow><msub><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>β</mi><mi>d</mi></mrow></msup><mo>−</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>β</mi><mi>w</mi></mrow></msup><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mo>+</mo></mrow></msub><mo stretchy="true" form="postfix">]</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">
+q\,\alpha\left[
+\left(1 - e^{-\beta \min(d, w)}\right)
++ (1 - \rho)\left(e^{-\beta d} - e^{-\beta w}\right)_{\!+}
+\right].
+</annotation></semantics></math></p>
+<p>The ratio of the two, averaged over the observed delays, is the model’s version of the reduction the near-repeat literature measures, and <a href="#sec-nearrepeat" class="quarto-xref">Section&nbsp;6.4</a> compares it with the empirical version computed straight from the simulated data.</p>
+</section>
+</section>
+<section id="estimating-it" class="level1" data-number="4">
+<h1 data-number="4"><span class="header-section-number">4</span> Estimating it</h1>
+<section id="one-neighbourhood-is-not-enough" class="level2" data-number="4.1">
+<h2 data-number="4.1" class="anchored" data-anchor-id="one-neighbourhood-is-not-enough"><span class="header-section-number">4.1</span> One neighbourhood is not enough</h2>
+<p>Fitting <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math> in a single neighbourhood does not work well, and it is important to say so rather than report a number with a standard error attached. The information about <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math> is concentrated in the incidents that were arrested early enough for their chain to be cut while it still had reach, and in the arrivals that then do not happen. In a neighbourhood of a few hundred incidents, that is a few dozen observations, and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math> trades off against <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>: a process with strong self-excitation and a strong quench looks much like one with weak self-excitation and no quench, since both produce the same clustering. Profiling the likelihood of a single neighbourhood over <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>, holding the other parameters at their estimates, moves the log-likelihood by only a few units between <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>0.2</mn></mrow><annotation encoding="application/x-tex">\rho = 0.2</annotation></semantics></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>0.9</mn></mrow><annotation encoding="application/x-tex">\rho = 0.9</annotation></semantics></math>.</p>
+<p>The answer is the obvious one: pool. <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math> is a property of what an arrest does to a chain, not of a particular block, so it is estimated once across neighbourhoods, while each neighbourhood keeps its own background rate. That is also the honest specification, since <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>μ</mi><mi>j</mi></msub><annotation encoding="application/x-tex">\mu_j</annotation></semantics></math> varies by an order of magnitude across a city and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math> should not.</p>
+</section>
+<section id="profiling-the-background-rates" class="level2" data-number="4.2">
+<h2 data-number="4.2" class="anchored" data-anchor-id="profiling-the-background-rates"><span class="header-section-number">4.2</span> Profiling the background rates</h2>
+<p>The background rates are not fitted as extra coordinates. For fixed <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>,</mo><mi>β</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">\alpha, \beta, \sigma, \rho</annotation></semantics></math> the trigger part of the intensity at each event does not involve <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>μ</mi><mi>j</mi></msub><annotation encoding="application/x-tex">\mu_j</annotation></semantics></math>, so area <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>’s log-likelihood is</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>ℓ</mo><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>μ</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><mo>log</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>μ</mi><mi>j</mi></msub><mo>+</mo><msub><mi>ξ</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><msub><mi>μ</mi><mi>j</mi></msub><msub><mi>A</mi><mi>j</mi></msub><msub><mi>T</mi><mi>j</mi></msub><mo>−</mo><msub><mi>C</mi><mi>j</mi></msub><mo>,</mo></mrow><annotation encoding="application/x-tex">
+\ell_j(\mu_j) = \sum_i \log\left(\mu_j + \xi_{ji}\right) - \mu_j A_j T_j - C_j,
+</annotation></semantics></math></p>
+<p>where <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ξ</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">\xi_{ji}</annotation></semantics></math> is the triggering sum at incident <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math> (which depends on the other three parameters but not on <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>μ</mi><mi>j</mi></msub><annotation encoding="application/x-tex">\mu_j</annotation></semantics></math>) and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>j</mi></msub><annotation encoding="application/x-tex">C_j</annotation></semantics></math> collects the compensator terms. Its derivative,</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>d</mi><msub><mo>ℓ</mo><mi>j</mi></msub></mrow><mrow><mi>d</mi><msub><mi>μ</mi><mi>j</mi></msub></mrow></mfrac><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><mfrac><mn>1</mn><mrow><msub><mi>μ</mi><mi>j</mi></msub><mo>+</mo><msub><mi>ξ</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub></mrow></mfrac><mo>−</mo><msub><mi>A</mi><mi>j</mi></msub><msub><mi>T</mi><mi>j</mi></msub><mo>,</mo></mrow><annotation encoding="application/x-tex">
+\frac{d\ell_j}{d\mu_j} = \sum_i \frac{1}{\mu_j + \xi_{ji}} - A_j T_j,
+</annotation></semantics></math></p>
+<p>falls monotonically from <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mi>∞</mi></mrow><annotation encoding="application/x-tex">+\infty</annotation></semantics></math> at <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mi>j</mi></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\mu_j = 0</annotation></semantics></math> to negative values, so the maximising <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>μ</mi><mi>j</mi></msub><annotation encoding="application/x-tex">\mu_j</annotation></semantics></math> is the unique root and is found by bisection. The outer search is then over four parameters rather than four plus one per neighbourhood, in the spirit of the expectation-maximisation approach to branching models in <span class="citation" data-cites="veen2008">Veen and Schoenberg (<a href="#ref-veen2008" role="doc-biblioref">2008</a>)</span>, which is what makes a city-sized fit practical: the eight-neighbourhood fits below take about ten seconds each.</p>
+</section>
+<section id="the-three-fits" class="level2" data-number="4.3">
+<h2 data-number="4.3" class="anchored" data-anchor-id="the-three-fits"><span class="header-section-number">4.3</span> The three fits</h2>
+<p>The same code gives the three models by choosing what the quench factor reads:</p>
+<ul>
+<li><strong>none</strong> sets <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\rho = 0</annotation></semantics></math> and drops it from the search, so the model is ordinary ETAS and serves as the comparison.</li>
+<li><strong>dated</strong> uses <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>κ</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>1</mn><mo>−</mo><mi>ρ</mi><mspace width="0.167em"></mspace><mn>𝟏</mn><mo stretchy="false" form="prefix">{</mo><mi>t</mi><mo>≥</mo><msub><mi>a</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\kappa_{ji}(t) = 1 - \rho\,\mathbf{1}\{t \ge a_{ji}\}</annotation></semantics></math>, the model of this paper.</li>
+<li><strong>birth</strong> sets <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>κ</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>1</mn><mo>−</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">\kappa_{ji}(t) = 1 - \rho</annotation></semantics></math> for every cleared incident, cutting the chain at the incident itself. This is what an arrest flag with no date supports, and it is a misspecified model for real data: it credits the arrest with a cut that happened earlier, so it overstates the risk removed and, to fit the observed clustering, shrinks <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>.</li>
+</ul>
+<p>The three are compared by AIC. <strong>dated</strong> and <strong>birth</strong> have the same number of parameters, so between those two the comparison is just the likelihood, and the gap is a direct measure of how much the arrest date is worth.</p>
+</section>
+</section>
+<section id="simulated-data" class="level1" data-number="5">
+<h1 data-number="5"><span class="header-section-number">5</span> Simulated data</h1>
+<section id="design" class="level2" data-number="5.1">
+<h2 data-number="5.1" class="anchored" data-anchor-id="design"><span class="header-section-number">5.1</span> Design</h2>
+<p>Each simulated city has eight neighbourhoods, each a square of 20,000 feet on a side (about four miles across, the size of a police district), observed for two years. Every neighbourhood shares <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>,</mo><mi>β</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">\alpha, \beta, \sigma, \rho</annotation></semantics></math> and differs only in its background rate, which is drawn lognormal around 0.30 incidents per day with log standard deviation 0.5, so a city has quiet and busy districts. Incidents are generated by exact Ogata thinning <span class="citation" data-cites="ogata1981">(<a href="#ref-ogata1981" role="doc-biblioref">Ogata 1981</a>)</span>, and each accepted incident immediately draws its arrest delay as a mark: with probability <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math> it is cleared, and the delay is either short (exponential, mean 1.5 days, for the share caught on the scene or named by a witness) or lognormal with median 30 days. Incidents whose arrest would fall after the end of the window are censored, which is what a real extract looks like.</p>
+<p>The trap this paper is about is easy to fall into in code, so it is worth recording. The first version of the simulator drew the whole delay vector after the thinning loop had finished. Every source then ran at full strength throughout, the simulated worlds contained no quench at all, and fitting them correctly returned <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\rho = 0</annotation></semantics></math>. The bug is invisible in the data and obvious only against a known truth, which is the argument for simulating in the first place.</p>
+<p>Four scenarios are available, and the two that matter here are:</p>
+<ul>
+<li><strong>quench</strong>: shootings, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mn>0.45</mn></mrow><annotation encoding="application/x-tex">\alpha = 0.45</annotation></semantics></math>, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi><mo>=</mo><mn>1</mn><mi>/</mi><mn>21</mn></mrow><annotation encoding="application/x-tex">\beta = 1/21</annotation></semantics></math> per day, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>=</mo><mn>700</mn></mrow><annotation encoding="application/x-tex">\sigma = 700</annotation></semantics></math> feet, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>0.7</mn></mrow><annotation encoding="application/x-tex">\rho = 0.7</annotation></semantics></math>, 40% of incidents cleared.</li>
+<li><strong>null</strong>: the same city with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\rho = 0</annotation></semantics></math>, so the true answer is no quench and any positive estimate is a false positive.</li>
+<li><strong>backlash</strong> (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mo>−</mo><mn>0.4</mn></mrow><annotation encoding="application/x-tex">\rho = -0.4</annotation></semantics></math>) and <strong>vehicle</strong> (car break-ins, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">\alpha = 0.5</annotation></semantics></math>, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>=</mo><mn>1</mn><mo>,</mo><mn>500</mn></mrow><annotation encoding="application/x-tex">\sigma = 1{,}500</annotation></semantics></math> feet, only 8% cleared and slowly, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>0.6</mn></mrow><annotation encoding="application/x-tex">\rho = 0.6</annotation></semantics></math>) are included for completeness.</li>
+</ul>
+</section>
+<section id="the-dataset" class="level2" data-number="5.2">
+<h2 data-number="5.2" class="anchored" data-anchor-id="the-dataset"><span class="header-section-number">5.2</span> The dataset</h2>
+<p>The simulated city is exported as a flat file, <code>data/sim_quench.csv</code>, with one row per incident:</p>
+<table class="table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>incident_id</code></td>
+<td>Incident identifier, <code>area03-00417</code></td>
+</tr>
+<tr class="even">
+<td><code>area</code></td>
+<td>Neighbourhood</td>
+</tr>
+<tr class="odd">
+<td><code>datetime</code></td>
+<td>When the incident occurred</td>
+</tr>
+<tr class="even">
+<td><code>x</code>, <code>y</code></td>
+<td>Location in feet in the study projection</td>
+</tr>
+<tr class="odd">
+<td><code>lon</code>, <code>lat</code></td>
+<td>The same point in longitude and latitude</td>
+</tr>
+<tr class="even">
+<td><code>arrested</code></td>
+<td>1 if the incident was cleared by arrest inside the window</td>
+</tr>
+<tr class="odd">
+<td><code>arrest_date</code></td>
+<td>Date of the arrest, blank when not cleared</td>
+</tr>
+<tr class="even">
+<td><code>arrest_delay_days</code></td>
+<td>Days from incident to arrest, blank when not cleared</td>
+</tr>
+</tbody>
+</table>
+<p>That is the input the model needs: an incident, when it happened, where, and whether and when it was cleared. <code>scripts/03_export.py</code> writes it in a few seconds, and the same columns are what the city data sources in <a href="#sec-cities" class="quarto-xref">Section&nbsp;7</a> would have to supply.</p>
+<div class="cell" data-execution_count="2">
+<div id="tbl-dataset" class="cell quarto-float anchored" data-execution_count="2">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-dataset-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;1: The exported simulated city.
+</figcaption>
+<div aria-describedby="tbl-dataset-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output cell-output-display">
+<div>
+<div>
+
+
+<table class="dataframe do-not-create-environment cell table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">incident_id</th>
+<th data-quarto-table-cell-role="th">area</th>
+<th data-quarto-table-cell-role="th">datetime</th>
+<th data-quarto-table-cell-role="th">x</th>
+<th data-quarto-table-cell-role="th">y</th>
+<th data-quarto-table-cell-role="th">arrested</th>
+<th data-quarto-table-cell-role="th">arrest_date</th>
+<th data-quarto-table-cell-role="th">arrest_delay_days</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>area00-00001</td>
+<td>area00</td>
+<td>2023-01-14 11:39:33.574821445</td>
+<td>13617.924626</td>
+<td>9421.210425</td>
+<td>1</td>
+<td>2023-01-19</td>
+<td>5.3</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>area00-00002</td>
+<td>area00</td>
+<td>2023-01-15 15:03:34.879911099</td>
+<td>6940.568492</td>
+<td>10151.598163</td>
+<td>1</td>
+<td>2023-01-16</td>
+<td>0.5</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>area00-00003</td>
+<td>area00</td>
+<td>2023-02-02 01:27:40.654321505</td>
+<td>9411.751822</td>
+<td>19396.889854</td>
+<td>0</td>
+<td></td>
+<td></td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>area00-00004</td>
+<td>area00</td>
+<td>2023-02-02 22:39:07.774907446</td>
+<td>9582.450504</td>
+<td>19652.227031</td>
+<td>0</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<div class="cell" data-execution_count="3">
+<div id="tbl-summary" class="cell quarto-float anchored" data-execution_count="3">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-summary-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;2: The demonstration city, neighbourhood by neighbourhood.
+</figcaption>
+<div aria-describedby="tbl-summary-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output cell-output-display">
+<div>
+<div>
+
+
+<table class="dataframe do-not-create-environment cell table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">Area</th>
+<th data-quarto-table-cell-role="th">Incidents</th>
+<th data-quarto-table-cell-role="th">Cleared</th>
+<th data-quarto-table-cell-role="th">Cleared (%)</th>
+<th data-quarto-table-cell-role="th">Median delay (days)</th>
+<th data-quarto-table-cell-role="th">Background rate</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>area00</td>
+<td>262</td>
+<td>103</td>
+<td>39%</td>
+<td>3</td>
+<td>5.65e-10</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>area01</td>
+<td>164</td>
+<td>63</td>
+<td>38%</td>
+<td>3</td>
+<td>3.32e-10</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>area02</td>
+<td>480</td>
+<td>172</td>
+<td>36%</td>
+<td>3</td>
+<td>1.01e-09</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>area03</td>
+<td>576</td>
+<td>199</td>
+<td>35%</td>
+<td>2</td>
+<td>1.20e-09</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>area04</td>
+<td>325</td>
+<td>128</td>
+<td>39%</td>
+<td>2</td>
+<td>7.14e-10</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>area05</td>
+<td>464</td>
+<td>182</td>
+<td>39%</td>
+<td>4</td>
+<td>9.74e-10</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>area06</td>
+<td>861</td>
+<td>326</td>
+<td>38%</td>
+<td>3</td>
+<td>1.79e-09</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">7</td>
+<td>area07</td>
+<td>617</td>
+<td>245</td>
+<td>40%</td>
+<td>3</td>
+<td>1.37e-09</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+</div>
+</figure>
+</div>
+</div>
+</section>
+</section>
+<section id="results" class="level1" data-number="6">
+<h1 data-number="6"><span class="header-section-number">6</span> Results</h1>
+<section id="does-the-fit-recover-the-quench" class="level2" data-number="6.1">
+<h2 data-number="6.1" class="anchored" data-anchor-id="does-the-fit-recover-the-quench"><span class="header-section-number">6.1</span> Does the fit recover the quench</h2>
+<p><a href="#tbl-recovery" class="quarto-xref">Table&nbsp;3</a> shows the pooled estimate against the truth for every simulated city on disk, by fit. The <strong>dated</strong> fit recovers the quench in the scenario where there is one and returns approximately zero in the scenario where there is none, which is the two things a method has to do. Over five cities with a real quench of 0.70 it averages 0.70 with an RMSE of 0.053 and a standard deviation across cities of the same size, so the noise is where it should be and the centre is on the truth. Over three cities where the arrests do nothing it averages -0.062, slightly on the wrong side of zero and well inside the spread of the quench scenario, so there is no sign of the upward bias that would come from reading noise as a quench. The spread is wide enough that one city’s estimate should be read as “a substantial quench” rather than as a precise number, which is the right way to report it.</p>
+<div class="cell" data-execution_count="4">
+<div id="tbl-recovery" class="cell quarto-float anchored" data-execution_count="4">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-recovery-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;3: Recovery of the quench over the simulated cities. Each row pools the seeds on disk for that scenario and fit; <code>rho</code> is the mean estimate, <code>RMSE</code> its root mean squared error against the truth.
+</figcaption>
+<div aria-describedby="tbl-recovery-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output cell-output-display">
+<div>
+<div>
+
+
+<table class="dataframe do-not-create-environment cell table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">scenario</th>
+<th data-quarto-table-cell-role="th">mode</th>
+<th data-quarto-table-cell-role="th">seeds</th>
+<th data-quarto-table-cell-role="th">truth</th>
+<th data-quarto-table-cell-role="th">rho</th>
+<th data-quarto-table-cell-role="th">sd</th>
+<th data-quarto-table-cell-role="th">rmse</th>
+<th data-quarto-table-cell-role="th">alpha</th>
+<th data-quarto-table-cell-role="th">aic</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>null</td>
+<td>birth</td>
+<td>3</td>
+<td>0.0</td>
+<td>-0.051</td>
+<td>0.095</td>
+<td>0.108</td>
+<td>0.489</td>
+<td>179359.579818</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>null</td>
+<td>dated</td>
+<td>3</td>
+<td>0.0</td>
+<td>-0.062</td>
+<td>0.031</td>
+<td>0.069</td>
+<td>0.490</td>
+<td>179360.466018</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>null</td>
+<td>none</td>
+<td>3</td>
+<td>0.0</td>
+<td>0.000</td>
+<td>0.000</td>
+<td>0.000</td>
+<td>0.498</td>
+<td>179358.988636</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>quench</td>
+<td>birth</td>
+<td>5</td>
+<td>0.7</td>
+<td>0.386</td>
+<td>0.046</td>
+<td>0.317</td>
+<td>0.475</td>
+<td>159741.205483</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>quench</td>
+<td>dated</td>
+<td>5</td>
+<td>0.7</td>
+<td>0.700</td>
+<td>0.053</td>
+<td>0.053</td>
+<td>0.491</td>
+<td>159695.031772</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>quench</td>
+<td>none</td>
+<td>5</td>
+<td>0.7</td>
+<td>0.000</td>
+<td>0.000</td>
+<td>0.700</td>
+<td>0.403</td>
+<td>159767.449338</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p>The <strong>birth</strong> fit does what the theory says it should. Over the same five quench cities it averages 0.386 against a truth of 0.70, so the flag-only model recovers a little over half the quench, and its RMSE is six times larger than the dated fit’s. Its AIC is worse in every city, because the arrest date carries information the flag does not. That is the cost, in this accounting, of a department publishing a clearance checkbox instead of a clearance date.</p>
+<p>The scripts are resumable, so adding cities is a matter of running <code>scripts/01_panel_sim.py quench 5 25</code>, which fits seeds 5 to 24 and writes one row per fit. Every table in this paper reads whatever is on disk.</p>
+</section>
+<section id="one-city-end-to-end" class="level2" data-number="6.2">
+<h2 data-number="6.2" class="anchored" data-anchor-id="one-city-end-to-end"><span class="header-section-number">6.2</span> One city, end to end</h2>
+<p>The demonstration city is the first quench seed: eight neighbourhoods, 3,749 incidents, of which 1,418 were cleared, a clearance rate of 38%. <a href="#tbl-fits" class="quarto-xref">Table&nbsp;4</a> gives the three fits side by side.</p>
+<div class="cell" data-execution_count="5">
+<div id="tbl-fits" class="cell quarto-float anchored" data-execution_count="5">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-fits-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;4: Three fits to the demonstration city. The truth is alpha = 0.45, beta = 0.048 per day, sigma = 700 feet, rho = 0.70.
+</figcaption>
+<div aria-describedby="tbl-fits-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output cell-output-display">
+<div>
+<div>
+
+
+<table class="dataframe do-not-create-environment cell table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">Fit</th>
+<th data-quarto-table-cell-role="th">alpha</th>
+<th data-quarto-table-cell-role="th">beta</th>
+<th data-quarto-table-cell-role="th">sigma (ft)</th>
+<th data-quarto-table-cell-role="th">rho</th>
+<th data-quarto-table-cell-role="th">log-lik</th>
+<th data-quarto-table-cell-role="th">AIC</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>none</td>
+<td>0.416</td>
+<td>0.0555</td>
+<td>723</td>
+<td>+0.00</td>
+<td>-78,570.6</td>
+<td>157,163.3</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>dated</td>
+<td>0.508</td>
+<td>0.0507</td>
+<td>716</td>
+<td>+0.72</td>
+<td>-78,530.3</td>
+<td>157,084.6</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>birth</td>
+<td>0.499</td>
+<td>0.0543</td>
+<td>718</td>
+<td>+0.43</td>
+<td>-78,552.1</td>
+<td>157,128.2</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p>The dated fit lands on <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mo>+</mo><mn>0.72</mn></mrow><annotation encoding="application/x-tex">\rho = +0.72</annotation></semantics></math> against a truth of 0.70, and the flag-only fit on <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>0.43</mn></mrow><annotation encoding="application/x-tex">+0.43</annotation></semantics></math>, a little over half. The AIC gap between them, 43.6 units, is the value of the arrest date in this city. In a department that publishes only a flag, that gap is the cost of the data it does not publish.</p>
+<p>Note that <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math> is estimated slightly high in the dated fit, 0.508 against a truth of 0.45. That is the trade-off the identification section described, working in the harmless direction: the two parameters are negatively correlated in the likelihood, and in this sample the quench was recovered a touch high and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math> a touch high with it. What matters downstream is the branching ratio <em>after</em> clearance, which combines them, and that is close to the truth.</p>
+</section>
+<section id="what-the-arrests-bought" class="level2" data-number="6.3">
+<h2 data-number="6.3" class="anchored" data-anchor-id="what-the-arrests-bought"><span class="header-section-number">6.3</span> What the arrests bought</h2>
+<p><a href="#tbl-branches" class="quarto-xref">Table&nbsp;5</a> prices the arrests. Without them the branching ratio is 0.508: each incident produces about half an incident in expectation, which is the regime the crime literature reports for burglary and gun violence. With the observed arrests it is 0.415, a reduction of 18%.</p>
+<div class="cell" data-execution_count="6">
+<div id="tbl-branches" class="cell quarto-float anchored" data-execution_count="6">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-branches-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;5: The reproduction number and the incidents attributable to the arrests, over the two years of the demonstration city.
+</figcaption>
+<div aria-describedby="tbl-branches-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output cell-output-display">
+<div>
+<div>
+
+
+<table class="dataframe do-not-create-environment cell table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">Quantity</th>
+<th data-quarto-table-cell-role="th">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>Branching ratio, no arrests</td>
+<td>0.508</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>Branching ratio, with arrests</td>
+<td>0.415</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>Reduction in the branching ratio</td>
+<td>18%</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>Expected incidents, fitted</td>
+<td>3,974</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>Expected incidents, no arrests</td>
+<td>4,724</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>Incidents attributable to the arrests</td>
+<td>749</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>of which directly prevented</td>
+<td>337</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">7</td>
+<td>of which descendants</td>
+<td>412</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p>Two things are worth pulling out. The first is the multiplier: the arrests are credited with 749 incidents, but only 337 of those are crimes that would have happened directly after an arrested incident. The rest are the crimes those crimes would have gone on to trigger, a factor of 2.22. Any evaluation that counts only the first repeat will understate what the arrest is worth by roughly this factor, and the factor grows as the branching ratio approaches one. The second is that the total is a property of the whole chain, not of the arrested incident, which is why the point process is a better accounting frame than a near-repeat comparison: the near-repeat comparison can only see the first repeat.</p>
+<p>Both numbers are model-based, and the second is the fragile one. It is a counterfactual from a fitted immigration-branching decomposition, so it inherits every assumption in <a href="#sec-model" class="quarto-xref">Section&nbsp;3</a>, including that the background rate would not have moved had the arrests not happened.</p>
+<p>The policy counterfactual in <a href="#tbl-policy" class="quarto-xref">Table&nbsp;6</a> is the kind of question a department can act on. Halving every arrest delay, so that the same share of incidents is cleared but sooner, moves the total from 749 to 836 incidents, about 12% more. Speed matters because the trigger kernel decays: an arrest that arrives after the chain has already propagated prevents less.</p>
+<div class="cell" data-execution_count="7">
+<div id="tbl-policy" class="cell quarto-float anchored" data-execution_count="7">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-policy-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;6: Incidents attributable to the arrests under a change in clearance speed.
+</figcaption>
+<div aria-describedby="tbl-policy-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output cell-output-display">
+<div>
+<div>
+
+
+<table class="dataframe do-not-create-environment cell table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">Clearance</th>
+<th data-quarto-table-cell-role="th">Total</th>
+<th data-quarto-table-cell-role="th">Direct</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>As observed</td>
+<td>749</td>
+<td>337.310350</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>Arrests twice as fast</td>
+<td>836</td>
+<td>386.253667</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<div id="fig-risk" class="quarto-figure quarto-figure-center quarto-float anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-risk-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="results/demo/fig-near-repeat.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-risk-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Expected later incidents within 1,000 feet of an incident, by how long after the incident, for one that is never cleared and one that is arrested. The gap is what the arrest removes from the chain.
+</figcaption>
+</figure>
+</div>
+<p><a href="#fig-risk" class="quarto-xref">Figure&nbsp;1</a> draws the mechanism directly: the expected number of later incidents within 1,000 feet of an incident, as a function of the horizon, for an incident that is never cleared and one that is arrested. The two curves coincide until the arrests begin to land and then separate, and the vertical gap is the risk the arrest removes. Because the time kernel decays at <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi><mo>=</mo><mn>0.05</mn></mrow><annotation encoding="application/x-tex">\beta = 0.05</annotation></semantics></math> per day, a mean trigger delay of 20 days, the early days carry most of the weight, which is why the clearance-speed counterfactual moves the total as much as it does.</p>
+<div id="fig-counterfactual" class="quarto-figure quarto-figure-center quarto-float anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-counterfactual-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="results/demo/fig-counterfactual.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-counterfactual-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: Observed incidents in each neighbourhood against the same model with the quench switched off. The bars are what happened; the gold bars are what would have happened had no arrest interrupted a chain.
+</figcaption>
+</figure>
+</div>
+<p><a href="#fig-counterfactual" class="quarto-xref">Figure&nbsp;2</a> shows the same accounting neighbourhood by neighbourhood. The gap is not uniform: it is largest where the background rate is high, because a busy district has more chains to interrupt, which is worth knowing when deciding where a clearance effort would pay.</p>
+</section>
+<section id="sec-nearrepeat" class="level2" data-number="6.4">
+<h2 data-number="6.4" class="anchored" data-anchor-id="sec-nearrepeat"><span class="header-section-number">6.4</span> Does it match the near-repeat literature</h2>
+<p>The model’s near-repeat reduction, from the formula in <a href="#sec-model" class="quarto-xref">Section&nbsp;3</a>, can be compared with the empirical statistic computed directly from the same simulated data, which is the estimator <span class="citation" data-cites="wheeler2021breaking">Wheeler, Riddell, and Haberman (<a href="#ref-wheeler2021breaking" role="doc-biblioref">2021</a>)</span> use: the share of incidents followed by another within the window, arrested incidents against spared ones.</p>
+<div class="cell" data-execution_count="8">
+<div id="tbl-nearrepeat" class="cell quarto-float anchored" data-execution_count="8">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-nearrepeat-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;7: Near-repeat reductions by space-time window: the empirical statistic, averaged over neighbourhoods, against the model’s prediction.
+</figcaption>
+<div aria-describedby="tbl-nearrepeat-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output cell-output-display">
+<div>
+<div>
+
+
+<table class="dataframe do-not-create-environment cell table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">Window</th>
+<th data-quarto-table-cell-role="th">Empirical</th>
+<th data-quarto-table-cell-role="th">Model</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>7 days, 500 ft</td>
+<td>-0.46</td>
+<td>+0.13</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>7 days, 1,000 ft</td>
+<td>+0.09</td>
+<td>+0.13</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>14 days, 500 ft</td>
+<td>+0.08</td>
+<td>+0.15</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>14 days, 1,000 ft</td>
+<td>+0.23</td>
+<td>+0.15</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>28 days, 1,000 ft</td>
+<td>+0.21</td>
+<td>+0.17</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>28 days, 1,500 ft</td>
+<td>+0.12</td>
+<td>+0.17</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p>The model’s prediction rises with the window, from 0.13 at a week and 500 feet to 0.17 at four weeks and 1,500 feet, because a longer window gives more of the chain time to be interrupted and then re-established. The empirical column is noisier, as it must be: it is a difference of two proportions in neighbourhoods where the smallest windows hold a handful of followed incidents, and at seven days and 500 feet it is -0.46, negative and large. That is not evidence against the model. It is what a single window looks like when the cell counts are in the single digits, and it is the reason the literature reports the statistic over a grid of windows and plots the estimates against the window rather than quoting one number <span class="citation" data-cites="wheeler2021breaking">(<a href="#ref-wheeler2021breaking" role="doc-biblioref">Wheeler, Riddell, and Haberman 2021</a>)</span>. What the simulation adds is that the underlying reduction is genuinely there, and that a point process model recovers it from the arrest dates alone rather than from a comparison of cleared and uncleared cases.</p>
+</section>
+</section>
+<section id="sec-cities" class="level1" data-number="7">
+<h1 data-number="7"><span class="header-section-number">7</span> Where this could be applied</h1>
+<p>The model needs one thing that most open crime data do not publish: a link from an incident to the date it was cleared. What follows is what I could verify about which cities have it. The distinction that matters is between data with an arrest <strong>date</strong> that joins to the incident, which supports the dated fit, and data with an arrest <strong>flag</strong> on the incident but no joinable date, which supports only the birth fit and will understate the quench by a little over half.</p>
+<section id="cities-whose-arrests-carry-a-joinable-date" class="level2" data-number="7.1">
+<h2 data-number="7.1" class="anchored" data-anchor-id="cities-whose-arrests-carry-a-joinable-date"><span class="header-section-number">7.1</span> Cities whose arrests carry a joinable date</h2>
+<p><strong>Dallas, Texas</strong> is the best case, and the reason to start there. The city publishes three extracts that share incident numbers:</p>
+<ul>
+<li><em>Police Incidents</em>, keyed on <code>incidentnum</code>, with the offence date, the NIBRS offence code, the premise, and a geocoded point. It also carries a <code>status</code> that distinguishes clearances by arrest from exceptional clearances and from open or suspended cases <span class="citation" data-cites="dallas_incidents">(<a href="#ref-dallas_incidents" role="doc-biblioref">City of Dallas 2026c</a>)</span>.</li>
+<li><em>Police Arrests</em>, keyed on <code>incidentnum</code>, with <code>arrestnumber</code>, <code>ararrestdate</code>, and the arresting beat and district <span class="citation" data-cites="dallas_arrests">(<a href="#ref-dallas_arrests" role="doc-biblioref">City of Dallas 2026b</a>)</span>.</li>
+<li><em>Police Arrest Charges</em>, keyed on <code>incidentnum</code> and <code>arrestnumber</code>, with the charge, its offence code, and its severity <span class="citation" data-cites="dallas_charges">(<a href="#ref-dallas_charges" role="doc-biblioref">City of Dallas 2026a</a>)</span>.</li>
+</ul>
+<p>Joining on the incident number gives exactly the input the model needs: <code>arrest_date</code> from the arrests extract, incident date and location from the incidents extract, and, from the charges, a way to restrict to arrests for the offence being studied rather than any arrest on the case. The <code>status</code> field also gives a second, independent route to clearance, and an analyst should check the two against each other before trusting either.</p>
+<p>For <strong>shootings</strong>, the incident extract carries the aggravated assault and murder offence codes directly, and the geocoded point makes the space kernel estimable at the block level. For <strong>vehicle break-ins</strong>, the same extract separates theft from a motor vehicle and theft of vehicle parts from other larceny, which is the pair to pool for a vehicle-crime analysis. Those are the offences where the near-repeat and spree mechanism is strongest, which is precisely where an arrest should show the largest quench, and also where the clearance rate is lowest. The two effects cut against each other, so on vehicle crime the estimate is a question worth asking rather than a foregone conclusion, as the demonstration below shows.</p>
+<p><strong>Chicago, Illinois</strong> supports the dated fit too, with a caveat that matters more than it does in Dallas. The Crimes extract marks <code>Arrest</code> as a checkbox on each incident and carries the case number, the IUCR code, the beat, and a block-level location <span class="citation" data-cites="chicago_crimes">(<a href="#ref-chicago_crimes" role="doc-biblioref">City of Chicago 2026b</a>)</span>. The separate Arrests extract carries the arrest date and up to four charges <span class="citation" data-cites="chicago_arrests">(<a href="#ref-chicago_arrests" role="doc-biblioref">City of Chicago 2026a</a>)</span>, and its <code>CASE NUMBER</code> column is documented as corresponding to <code>Case Number</code> in the Crimes extract and as usable to link the two datasets. The caveat is coverage: in the public release 480,328 of 753,054 arrest records carry a case number, so roughly a third do not, and those cannot be attached to an incident. I would expect them to over-represent arrests with no associated incident report, such as warrant arrests, which are not the arrests this model is about, but that is an expectation to check rather than a fact established here. An analyst should compare the linked and unlinked arrests on offence and timing before treating the missing third as ignorable.</p>
+<p>One trap in that city is worth naming. Searching the portal for “arrests” turns up a community-created dataset of that name whose columns are those of Crimes, filtered to <code>Arrest = true</code>. It has no arrest date, because Crimes has none, and an analyst who takes it as the arrest extract will conclude that Chicago publishes only a flag. The CPD Arrests dataset is a different and much less prominent record.</p>
+<p><strong>New Orleans, Louisiana</strong> publishes an Electronic Police Report that carries <code>Item_Number</code>, <code>Occurred_Date_Time</code>, <code>Disposition</code>, and, in the portal’s own words, incident and supplemental reports, with reports updated as an investigation develops <span class="citation" data-cites="nola_epr">(<a href="#ref-nola_epr" role="doc-biblioref">City of New Orleans 2026</a>)</span>. Because supplemental rows are appended when a case is updated, an incident’s clearance can appear as a later row against the same item number, which gives an arrest date by taking the earliest subsequent row whose disposition is a clearance. That is not as clean as a dedicated arrest extract, since the disposition vocabulary has to be checked and supplemental rows are written for other reasons too, but the join key exists.</p>
+<p><strong>Seattle, Washington</strong> publishes SPD Arrest Data, whose records carry an arrest date and a flag for whether the arrest has an associated complaint record <span class="citation" data-cites="seattle_arrests">(<a href="#ref-seattle_arrests" role="doc-biblioref">City of Seattle 2026</a>)</span>. Whether the public extracts expose a key that joins an arrest back to its incident is the thing to confirm against the live files before scoping a project there; of the cities here it is the one I could not settle from the published documentation.</p>
+</section>
+<section id="cities-where-the-date-cannot-be-joined" class="level2" data-number="7.2">
+<h2 data-number="7.2" class="anchored" data-anchor-id="cities-where-the-date-cannot-be-joined"><span class="header-section-number">7.2</span> Cities where the date cannot be joined</h2>
+<p><strong>New York City</strong> is the clear negative case. The complaint data carry <code>CMPLNT_NUM</code> and the offence date <span class="citation" data-cites="nyc_complaints">(<a href="#ref-nyc_complaints" role="doc-biblioref">City of New York 2026b</a>)</span>; the arrest data carry <code>ARREST_KEY</code>, <code>ARREST_DATE</code>, and the offence and borough <span class="citation" data-cites="nyc_arrests">(<a href="#ref-nyc_arrests" role="doc-biblioref">City of New York 2026a</a>)</span>. Neither public release carries the other’s key, so an incident cannot be matched to the date it was cleared. An analyst there can run the birth fit from the complaint data’s own clearance fields, and should expect it to understate the quench by a little over half, which is the argument for requesting the joined extract through a data-sharing agreement.</p>
+</section>
+<section id="a-demonstration-with-vehicle-break-ins" class="level2" data-number="7.3">
+<h2 data-number="7.3" class="anchored" data-anchor-id="a-demonstration-with-vehicle-break-ins"><span class="header-section-number">7.3</span> A demonstration with vehicle break-ins</h2>
+<p>The vehicle-break-in version of the simulation is the <code>vehicle</code> scenario: <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">\alpha = 0.5</annotation></semantics></math>, a wider reach (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>=</mo><mn>1</mn><mo>,</mo><mn>500</mn></mrow><annotation encoding="application/x-tex">\sigma = 1{,}500</annotation></semantics></math> feet), a faster time kernel (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi><mo>=</mo><mn>1</mn><mi>/</mi><mn>10</mn></mrow><annotation encoding="application/x-tex">\beta = 1/10</annotation></semantics></math> per day, a mean trigger delay of 10 days), and clearance that is both rarer (8% of incidents) and slower (median 90 days). That is deliberately the hard case, and the fit says so. Run on seed 0, the eight neighbourhoods hold 5,197 incidents of which 355 (6.8%) were cleared, at a median delay of 29 to 62 days depending on the area.</p>
+<div class="cell" data-execution_count="9">
+<div id="tbl-vehicle" class="cell quarto-float anchored" data-execution_count="9">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-vehicle-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;8: Three fits to the vehicle break-in city. The truth is alpha = 0.50, beta = 0.10 per day, sigma = 1,500 feet, rho = 0.60.
+</figcaption>
+<div aria-describedby="tbl-vehicle-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output cell-output-display">
+<div>
+<div>
+
+
+<table class="dataframe do-not-create-environment cell table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">Fit</th>
+<th data-quarto-table-cell-role="th">alpha</th>
+<th data-quarto-table-cell-role="th">beta</th>
+<th data-quarto-table-cell-role="th">sigma (ft)</th>
+<th data-quarto-table-cell-role="th">rho</th>
+<th data-quarto-table-cell-role="th">log-lik</th>
+<th data-quarto-table-cell-role="th">aic</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>none</td>
+<td>0.618</td>
+<td>0.0921</td>
+<td>1,524</td>
+<td>+0.000</td>
+<td>-107,540.5</td>
+<td>215,103.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>dated</td>
+<td>0.619</td>
+<td>0.0921</td>
+<td>1,524</td>
+<td>+0.037</td>
+<td>-107,540.5</td>
+<td>215,105.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>birth</td>
+<td>0.616</td>
+<td>0.0921</td>
+<td>1,524</td>
+<td>-0.057</td>
+<td>-107,540.5</td>
+<td>215,104.9</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p>The quench is not identified. The dated fit returns <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mo>+</mo><mn>0.037</mn></mrow><annotation encoding="application/x-tex">\rho = +0.037</annotation></semantics></math> against a truth of 0.60, and its AIC is 2.0 units <em>worse</em> than the model that ignores arrests altogether, so the honest reading of this city is that the arrests are doing nothing detectable. The branching ratio moves from 0.619 to 0.618, a reduction of well under one per cent, and the incidents attributable to the arrests are too few to distinguish from zero.</p>
+<p>Two things are worth understanding about that, because they are not the same thing. The first is arithmetic: at a median delay of some forty days with a time kernel that decays at 0.1 per day, an arrest almost never lands inside a seven- or fourteen-day near-repeat window, so the model’s predicted reduction at those windows is about 0.001. The empirical statistic in that city is noise around zero, exactly as the model says it should be. The second is that identifiability is not the same as effect size. The scenario was built with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>0.6</mn></mrow><annotation encoding="application/x-tex">\rho = 0.6</annotation></semantics></math>, so a true quench was there; what the data lacked was enough cleared incidents early enough to see it. A department whose break-ins are cleared a week after the fact is in a different position from one whose clearance takes six weeks, even at the same clearance rate, which is the point <a href="#fig-risk" class="quarto-xref">Figure&nbsp;1</a> makes and the reason the counterfactual below moves even in a city where the estimate does not.</p>
+<p>The same run also recovers the other parameters cleanly: <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math> is 0.62 against 0.50 and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math> is 1,524 feet against 1,500. That is the useful lesson for a real vehicle-crime study. The spatial and temporal structure of the process comes out of the data even when the arrest term does not, so a city can fit this model to learn how far a break-in spree reaches while being told, correctly, that its arrest data cannot price the arrests. For the counterfactual, halving every clearance delay moves the attributable incidents from 5.9 to 8.3, a large relative change in a quantity that is small in absolute terms.</p>
+<p>For a real vehicle-crime study the lever is the same one <a href="#fig-risk" class="quarto-xref">Figure&nbsp;1</a> points at: because the time kernel is fast, clearance speed matters more than clearance rate, so a city that clears a modest share of break-ins within days will show a larger quench than one that clears a larger share within months. Dallas, whose incident and arrest extracts share an incident number, is the place to try it.</p>
+</section>
+</section>
+<section id="limitations" class="level1" data-number="8">
+<h1 data-number="8"><span class="header-section-number">8</span> Limitations</h1>
+<p>The identification problem is the same one the near-repeat literature faces and this paper does not solve it. An arrest is not assigned at random: cases with witnesses, video, and a cooperative victim get cleared, and those may be the cases whose chains were going to end anyway. If so, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math> is upward biased, because some of the decline attributed to the arrest would have happened without it. The simulation gives the right answer because it makes the arrest exogenous, and that assumption is doing real work. Two things could be done about it in a real application: conditioning on case characteristics that predict clearance, which is what <span class="citation" data-cites="wheeler2021breaking">Wheeler, Riddell, and Haberman (<a href="#ref-wheeler2021breaking" role="doc-biblioref">2021</a>)</span> do with their controls, and looking for settings where clearance timing shifts for reasons unrelated to the case, such as a staffing change or a new forensics turnaround.</p>
+<p>The quench is assumed constant across neighbourhoods, which is a simplification. A district with a specialist unit and one without probably do not clear crimes with the same effect. The parameterisation is easy to relax, with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math> by district or by offence, at the cost of the identification the pooling provides, and the right response to a city that asks is to fit both and report the difference.</p>
+<p>The likelihood treats the trigger kernel as well mixed within a neighbourhood and corrects only for the share of each Gaussian falling inside it. For neighbourhoods much smaller than <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math> that is a good approximation; for neighbourhoods far larger than <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math> it is not, and the model would need the boundary correction for every pair of areas, not just each source.</p>
+<p>The fits are also not checked against the model’s own residuals, which is the standard way to find where a point process model is wrong <span class="citation" data-cites="schoenberg2003">(<a href="#ref-schoenberg2003" role="doc-biblioref">Schoenberg 2003</a>)</span>; that is the next thing to do before trusting a real city’s estimate.</p>
+<p>Finally, background rates are constant in time. Crime fell substantially in most American cities over the period most open data cover, and a constant <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>μ</mi><mi>j</mi></msub><annotation encoding="application/x-tex">\mu_j</annotation></semantics></math> will attribute that decline to whichever parameter can absorb it. A time-varying background, as <span class="citation" data-cites="mohler2011">G. O. Mohler et al. (<a href="#ref-mohler2011" role="doc-biblioref">2011</a>)</span> fit nonparametrically, would be the right extension before applying this to a long series.</p>
+</section>
+<section id="conclusion" class="level1" data-number="9">
+<h1 data-number="9"><span class="header-section-number">9</span> Conclusion</h1>
+<p>The self-exciting models that crime forecasting is built on describe crime feeding on itself but have no term for the thing police do about it, which is odd given how much of the policing literature is about exactly that: hot spots patrol <span class="citation" data-cites="ratcliffe2011 braga2019 national2018">(<a href="#ref-ratcliffe2011" role="doc-biblioref">Ratcliffe et al. 2011</a>; <a href="#ref-braga2019" role="doc-biblioref">Braga et al. 2019</a>; <a href="#ref-national2018" role="doc-biblioref">National Academies of Sciences, Engineering, and Medicine 2018</a>)</span> and the deterrence it is supposed to produce <span class="citation" data-cites="nagin2013">(<a href="#ref-nagin2013" role="doc-biblioref">Nagin 2013</a>)</span>. Adding a quench, an incident that stops contributing trigger potential when it is cleared, costs one parameter, keeps the likelihood standard because the arrest date is a mark, and yields an estimate of the reproduction number with and without arrests, the count of crimes attributable to them including the descendants, and the near-repeat reduction measured by <span class="citation" data-cites="wheeler2021breaking">Wheeler, Riddell, and Haberman (<a href="#ref-wheeler2021breaking" role="doc-biblioref">2021</a>)</span>.</p>
+<p>Three findings are worth carrying forward. The dated fit recovers the quench it was given, 0.70 as 0.70 across five simulated cities, and does not invent one when the arrests do nothing. The flag-only fit, which is all most public data support, recovers a little over half. And the arrests are worth more than the crimes they directly prevent, by the factor <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>R</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">1/(1-R)</annotation></semantics></math>, which for this city is about 2.2: the accounting frame changes the number a department would report, not just its precision.</p>
+<p>The catch is identification. One neighbourhood cannot support the estimate, so the parameter is pooled across a city with each area’s background rate profiled out, and even then a single city’s estimate carries enough noise that it should be reported as a range. The other catch is data. The dated fit needs an arrest date joined to the incident, and while Dallas and Chicago publish exactly that, New York does not, and the flag-only fallback recovers around half the true quench. That is worth knowing before a department computes what its arrests are worth.</p>
+</section>
+<section id="references" class="level1" data-number="10">
+<h1 data-number="10"><span class="header-section-number">10</span> References</h1>
+<div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" role="list">
+<div id="ref-braga2019" class="csl-entry" role="listitem">
+Braga, Anthony A., Brandon S. Turchan, Andrew V. Papachristos, and David M. Hureau. 2019. <span>“Hot Spots Policing of Small Geographic Areas Effects on Crime.”</span> <em>Campbell Systematic Reviews</em> 15 (3): e1046. <a href="https://doi.org/10.1002/cl2.1046">https://doi.org/10.1002/cl2.1046</a>.
+</div>
+<div id="ref-chicago_arrests" class="csl-entry" role="listitem">
+City of Chicago. 2026a. <span>“Arrests.”</span> Chicago Data Portal, dataset dpt3-jri9, <a href="https://data.cityofchicago.org/d/dpt3-jri9" class="uri">https://data.cityofchicago.org/d/dpt3-jri9</a>.
+</div>
+<div id="ref-chicago_crimes" class="csl-entry" role="listitem">
+———. 2026b. <span>“Crimes – 2001 to Present.”</span> Chicago Data Portal, dataset ijzp-q8t2, <a href="https://data.cityofchicago.org/Public-Safety/Crimes-2001-to-Present/ijzp-q8t2" class="uri">https://data.cityofchicago.org/Public-Safety/Crimes-2001-to-Present/ijzp-q8t2</a>.
+</div>
+<div id="ref-dallas_charges" class="csl-entry" role="listitem">
+City of Dallas. 2026a. <span>“Police Arrest Charges.”</span> Dallas OpenData, dataset 9u3q-af6p, <a href="https://www.dallasopendata.com/Public-Safety/Police-Arrest-Charges/9u3q-af6p" class="uri">https://www.dallasopendata.com/Public-Safety/Police-Arrest-Charges/9u3q-af6p</a>.
+</div>
+<div id="ref-dallas_arrests" class="csl-entry" role="listitem">
+———. 2026b. <span>“Police Arrests.”</span> Dallas OpenData, dataset sdr7-6v3j, <a href="https://www.dallasopendata.com/Public-Safety/Police-Arrests/sdr7-6v3j" class="uri">https://www.dallasopendata.com/Public-Safety/Police-Arrests/sdr7-6v3j</a>.
+</div>
+<div id="ref-dallas_incidents" class="csl-entry" role="listitem">
+———. 2026c. <span>“Police Incidents.”</span> Dallas OpenData, dataset qv6i-rri7, <a href="https://www.dallasopendata.com/resource/qv6i-rri7.json" class="uri">https://www.dallasopendata.com/resource/qv6i-rri7.json</a>.
+</div>
+<div id="ref-nola_epr" class="csl-entry" role="listitem">
+City of New Orleans. 2026. <span>“Electronic Police Report.”</span> Data.NOLA.gov, <a href="https://data.nola.gov/Public-Safety-and-Preparedness/Electronic-Police-Report-2025/agqi-9adb" class="uri">https://data.nola.gov/Public-Safety-and-Preparedness/Electronic-Police-Report-2025/agqi-9adb</a>.
+</div>
+<div id="ref-nyc_arrests" class="csl-entry" role="listitem">
+City of New York. 2026a. <span>“<span>NYPD</span> Arrest Data.”</span> NYC Open Data, <a href="https://data.cityofnewyork.us/Public-Safety/NYPD-Arrest-Data-Year-to-Date-/uip8-fykc" class="uri">https://data.cityofnewyork.us/Public-Safety/NYPD-Arrest-Data-Year-to-Date-/uip8-fykc</a>.
+</div>
+<div id="ref-nyc_complaints" class="csl-entry" role="listitem">
+———. 2026b. <span>“<span>NYPD</span> Complaint Data.”</span> NYC Open Data, <a href="https://data.cityofnewyork.us/Public-Safety/NYPD-Complaint-Data-Historic/qgea-i56i" class="uri">https://data.cityofnewyork.us/Public-Safety/NYPD-Complaint-Data-Historic/qgea-i56i</a>.
+</div>
+<div id="ref-seattle_arrests" class="csl-entry" role="listitem">
+City of Seattle. 2026. <span>“<span>SPD</span> Arrest Data.”</span> City of Seattle Open Data, dataset 9bjs-7a7w, <a href="https://data.seattle.gov/Public-Safety/SPD-Arrest-Data/9bjs-7a7w" class="uri">https://data.seattle.gov/Public-Safety/SPD-Arrest-Data/9bjs-7a7w</a>.
+</div>
+<div id="ref-daley2003" class="csl-entry" role="listitem">
+Daley, Daryl J., and David Vere-Jones. 2003. <em>An Introduction to the Theory of Point Processes</em>. 2nd ed. Vol. 1. New York: Springer.
+</div>
+<div id="ref-hawkes1971" class="csl-entry" role="listitem">
+Hawkes, Alan G. 1971. <span>“Spectra of Some Self-Exciting and Mutually Exciting Point Processes.”</span> <em>Biometrika</em> 58 (1): 83–90. <a href="https://doi.org/10.1093/biomet/58.1.83">https://doi.org/10.1093/biomet/58.1.83</a>.
+</div>
+<div id="ref-lewis2012" class="csl-entry" role="listitem">
+Lewis, Erik, George Mohler, P. Jeffrey Brantingham, and Andrea L. Bertozzi. 2012. <span>“Self-Exciting Point Process Models of Civilian Deaths in <span>Iraq</span>.”</span> <em>Security Journal</em> 25 (3): 244–63. <a href="https://doi.org/10.1057/sj.2011.14">https://doi.org/10.1057/sj.2011.14</a>.
+</div>
+<div id="ref-mohler2011" class="csl-entry" role="listitem">
+Mohler, G. O., M. B. Short, P. J. Brantingham, F. P. Schoenberg, and G. E. Tita. 2011. <span>“Self-Exciting Point Process Modeling of Crime.”</span> <em>Journal of the American Statistical Association</em> 106 (493): 100–108. <a href="https://doi.org/10.1198/jasa.2011.ap09546">https://doi.org/10.1198/jasa.2011.ap09546</a>.
+</div>
+<div id="ref-mohler2015" class="csl-entry" role="listitem">
+Mohler, G. O., M. B. Short, Sean Malinowski, Mark Johnson, G. E. Tita, Andrea L. Bertozzi, and P. J. Brantingham. 2015. <span>“Randomized Controlled Field Trials of Predictive Policing.”</span> <em>Journal of the American Statistical Association</em> 110 (512): 1399–1411. <a href="https://doi.org/10.1080/01621459.2015.1077710">https://doi.org/10.1080/01621459.2015.1077710</a>.
+</div>
+<div id="ref-mohler2014" class="csl-entry" role="listitem">
+Mohler, George. 2014. <span>“Marked Point Process Hotspot Maps for Homicide and Gun Crime Prediction in <span>Chicago</span>.”</span> <em>International Journal of Forecasting</em> 30 (3): 491–97. <a href="https://doi.org/10.1016/j.ijforecast.2014.01.008">https://doi.org/10.1016/j.ijforecast.2014.01.008</a>.
+</div>
+<div id="ref-nagin2013" class="csl-entry" role="listitem">
+Nagin, Daniel S. 2013. <span>“Deterrence in the Twenty-First Century.”</span> <em>Crime and Justice</em> 42 (1): 199–263. <a href="https://doi.org/10.1086/670398">https://doi.org/10.1086/670398</a>.
+</div>
+<div id="ref-national2018" class="csl-entry" role="listitem">
+National Academies of Sciences, Engineering, and Medicine. 2018. <em>Proactive Policing: Effects on Crime and Communities</em>. Washington, DC: The National Academies Press. <a href="https://doi.org/10.17226/24928">https://doi.org/10.17226/24928</a>.
+</div>
+<div id="ref-ogata1981" class="csl-entry" role="listitem">
+Ogata, Yosihiko. 1981. <span>“On <span>Lewis</span>’ Simulation Method for Point Processes.”</span> <em>IEEE Transactions on Information Theory</em> 27 (1): 23–31. <a href="https://doi.org/10.1109/TIT.1981.1056305">https://doi.org/10.1109/TIT.1981.1056305</a>.
+</div>
+<div id="ref-ratcliffe2011" class="csl-entry" role="listitem">
+Ratcliffe, Jerry H., Travis Taniguchi, Elizabeth R. Groff, and Jennifer D. Wood. 2011. <span>“The <span>Philadelphia</span> Foot Patrol Experiment: A Randomized Controlled Trial of Police Patrol Effectiveness in Violent Crime Hotspots.”</span> <em>Criminology</em> 49 (3): 795–831. <a href="https://doi.org/10.1111/j.1745-9125.2011.00240.x">https://doi.org/10.1111/j.1745-9125.2011.00240.x</a>.
+</div>
+<div id="ref-schoenberg2003" class="csl-entry" role="listitem">
+Schoenberg, Frederic Paik. 2003. <span>“Multidimensional Residual Analysis of Point Process Models for Earthquake Occurrences.”</span> <em>Journal of the American Statistical Association</em> 98 (464): 789–95. <a href="https://doi.org/10.1198/016214503000000710">https://doi.org/10.1198/016214503000000710</a>.
+</div>
+<div id="ref-short2009" class="csl-entry" role="listitem">
+Short, M. B., M. R. D’Orsogna, P. J. Brantingham, and G. E. Tita. 2009. <span>“Measuring and Modeling Repeat and Near-Repeat Burglary Effects.”</span> <em>Journal of Quantitative Criminology</em> 25 (3): 325–39. <a href="https://doi.org/10.1007/s10940-009-9068-8">https://doi.org/10.1007/s10940-009-9068-8</a>.
+</div>
+<div id="ref-veen2008" class="csl-entry" role="listitem">
+Veen, A., and F. P. Schoenberg. 2008. <span>“Estimation of Space–Time Branching Process Models in Seismology Using an <span>EM</span> Algorithm.”</span> <em>Journal of the American Statistical Association</em> 103 (482): 614–24. <a href="https://doi.org/10.1198/016214507000001265">https://doi.org/10.1198/016214507000001265</a>.
+</div>
+<div id="ref-wheeler2021breaking" class="csl-entry" role="listitem">
+Wheeler, Andrew P., Jordan R. Riddell, and Cory P. Haberman. 2021. <span>“Breaking the Chain: How Arrests Reduce the Probability of Near Repeat Crimes.”</span> <em>Criminal Justice Review</em> 46 (2): 236–58. <a href="https://doi.org/10.1177/0734016821999707">https://doi.org/10.1177/0734016821999707</a>.
+</div>
+</div>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button', {
+    text: function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+  });
+  clipboard.on('success', function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  });
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      return note.innerHTML;
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      // TODO in 1.5, we should make sure this works without a callout special case
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

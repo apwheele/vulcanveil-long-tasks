@@ -49,12 +49,13 @@ typed.
 
 ## Results
 
-Runs 5 to 9 are the ones to read. They could take up to ten hours, and each ended when the model
-said it was done.
+Runs 6 to 9 are the ones to read. They could take up to ten hours, and each ended when the model
+said it was done. Run 5 was stopped by a bug in the app, so run 9 is the same model again after
+the fix.
 
 | Folder | Model | Time | Requests | Cost | What it made |
 |---|---|---|---|---|---|
-| `9-deepseek-v4.1-flash-baseten-after-fix` | DeepSeek V4.1 Flash (Baseten) | still running | | | to be added when it ends |
+| `9-deepseek-v4.1-flash-baseten-after-fix` | DeepSeek V4.1 Flash (Baseten) | 3 h 3 min | 154 | $6.33 | `paper.qmd` with `paper.pdf` and `paper.html`, a package (`src/quench`), 4 scripts, simulated data, figures, result tables, README. Continue pressed once |
 | `6-glm-5.3-flash-baseten-10h` | GLM 5.3 Flash (Baseten) | 2 h 10 min | 105 | $1.88 | `paper.qmd` and `paper.pdf`, a package (`src/selfdamp`), a demo script, 3 figures, result tables |
 | `7-muse-spark-open-together-rerun` | Muse Spark Open (Together) | 13 min | 26 | $4.80 | `paper.qmd`, `references.bib`, 7 data files. No code files, no web search |
 | `8-gpt-6-luna-openai-own-key` | OpenAI gpt-6-luna (my own key, OpenAI's own web search) | 33 min | not counted | billed by OpenAI | `paper.qmd`, one script, simulated data, a figure, README. 43 web searches |
@@ -67,12 +68,12 @@ does not know OpenAI's bill.
 
 | Run | References (checked with [VerusCite](https://veruscite.com)) | Paper renders to PDF in the app | Code runs |
 |---|---|---|---|
-| 9 DeepSeek, after the fix | to be added | | |
-| 6 GLM | 8: 5 right, 2 with a wrong DOI or title, 1 invented | yes | yes (demo script) |
-| 7 Muse rerun | 10: 4 right, 3 with a wrong DOI or year, 2 invented, 1 not found | yes, after the fix below | no code files to run |
-| 8 gpt-6-luna | 11: 10 right, 1 with a wrong title, none invented | yes, after the fix below | yes (demo script) |
-| 5 DeepSeek (stopped) | 25: 18 right, 4 with errors, 2 invented, 1 not found | yes, after the fix below | yes (16 tests pass) |
-| 4 Muse, first run | 15: 5 right, 6 with a wrong DOI or year, 4 invented | yes, after the fix below | no code files to run |
+| 9 DeepSeek, after the fix | 24: 20 right, 3 with a wrong DOI or title, 1 real paper given another paper's DOI | yes, made by the model itself | yes (its 18 checks pass) |
+| 6 GLM | 8: 5 right, 2 with a wrong DOI or title, 1 that does not exist as cited | yes | yes (demo script) |
+| 7 Muse rerun | 10: 4 right, 3 with a wrong DOI or year, 2 that do not exist as cited, 1 not found | yes, after the fix below | no code files to run |
+| 8 gpt-6-luna | 11: 10 right, 1 with a wrong title | yes, after the fix below | yes (demo script) |
+| 5 DeepSeek (stopped) | 25: 18 right, 4 with errors, 2 that do not exist as cited, 1 not found | yes, after the fix below | yes (16 tests pass) |
+| 4 Muse, first run | 15: 5 right, 6 with a wrong DOI or year, 4 that do not exist as cited | yes, after the fix below | no code files to run |
 
 Other things worth knowing before trusting any of these:
 
@@ -81,7 +82,11 @@ Other things worth knowing before trusting any of these:
 - **The model may not be identifiable.** GLM's demonstration estimates the arrest effect at zero,
   and its paper says the term is hard to tell apart from ordinary decay.
 - **Nobody has checked the math** or whether the numbers in each paper match its result files.
-- **One formula** in DeepSeek's paper prints as raw LaTeX in the PDF.
+- **One formula** in DeepSeek's first paper (run 5) prints as raw LaTeX in the PDF.
+- **DeepSeek's second run found its own mistakes**: a simulator bug that left the arrest effect
+  out of the simulated data, and a wrong first claim about Chicago's data, both corrected in
+  its paper. Its vehicle break-in demonstration does not recover the arrest effect, and the
+  paper says so.
 
 ### Bugs in the app the runs found
 
