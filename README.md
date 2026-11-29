@@ -7,7 +7,12 @@ given to several models. Each folder here is what one model did with it: the fil
 whole chat, and a summary.
 
 The idea is to show what a long task looks like in practice: how long it takes, what it costs,
-and what is wrong with the result when you check it.
+and what is wrong with the result when you check it. The blog post
+[How to do long run tasks in Vulcan Veil](https://vulcanveil.com/blog/long-run-tasks) says how to
+set one up.
+
+For comparison, the same prompt given to Claude Code, with me steering along the way, is
+[ArrestHawkes](https://github.com/apwheele/ArrestHawkes) (below).
 
 ## The prompt
 
@@ -58,11 +63,12 @@ the fix.
 | `9-deepseek-v4.1-flash-baseten-after-fix` | DeepSeek V4.1 Flash (Baseten) | 3 h 3 min | 154 | $6.33 | `paper.qmd` with `paper.pdf` and `paper.html`, a package (`src/quench`), 4 scripts, simulated data, figures, result tables, README. Continue pressed once |
 | `6-glm-5.3-flash-baseten-10h` | GLM 5.3 Flash (Baseten) | 2 h 10 min | 105 | $1.88 | `paper.qmd` and `paper.pdf`, a package (`src/selfdamp`), a demo script, 3 figures, result tables |
 | `7-muse-spark-open-together-rerun` | Muse Spark Open (Together) | 13 min | 26 | $4.80 | `paper.qmd`, `references.bib`, 7 data files. No code files, no web search |
-| `8-gpt-6-luna-openai-own-key` | OpenAI gpt-6-luna (my own key, OpenAI's own web search) | 33 min | not counted | billed by OpenAI | `paper.qmd`, one script, simulated data, a figure, README. 43 web searches |
+| `8-gpt-6-luna-openai-own-key` | OpenAI gpt-6-luna (my own key, OpenAI's own web search) | 33 min | not counted | about $1.25, billed by OpenAI | `paper.qmd`, one script, simulated data, a figure, README. 43 web searches |
 | `5-deepseek-v4.1-flash-baseten-10h` | DeepSeek V4.1 Flash (Baseten) | 3 h 14 min | 121 | $6.66 | Stopped by a bug in the app, not by the model (below). Package, tests, 2 scripts, `paper.qmd` |
+| `10-inkling-2-small-together` | Inkling 2 Small (Together), 21 Nov, background tasks on | 16 min | 49 | $1.40 | A package (`src/arrestdampen`: simulator and estimator), a smoke script, `pyproject.toml`. No paper. The model stopped with 6 of its 8 checklist items open |
 
 Cost is what the app charged for the chat. With my own OpenAI key the app charges nothing and
-does not know OpenAI's bill.
+does not know OpenAI's bill, which was about $1.25 for this run.
 
 ### What I checked
 
@@ -88,6 +94,20 @@ Other things worth knowing before trusting any of these:
   its paper. Its vehicle break-in demonstration does not recover the arrest effect, and the
   paper says so.
 
+### Run 10: Inkling 2 Small (21 Nov)
+
+Run with the app's new background tasks and scripts run by path (switch "Can run Python tasks in
+the background" on as well). It did not use a background task. Its runs were short, and it ran 4
+scripts by path and 9 pieces of code. It stopped after 16 minutes for a reason of its own: it
+often ended a step by saying what it would do next without doing it. The app reminded it 14
+times, and the answer ended when the reminders ran out. Twice it decided its file writes "were
+not landing" when it had not made them; the one write it did make to that file was saved at
+once. Its smoke test ran and did not recover the arrest effect (rho at 0, p = 0.87).
+
+Each Python run took about 29 s here, even 3 lines, because the app granted the two reference
+folders (about 35,000 files) for every run and took them back afterwards. That was fixed in the
+app the same day: the folders are now granted once, and a run no longer waits for them.
+
 ### Bugs in the app the runs found
 
 All three are fixed in the app; the folders here are as the models left them.
@@ -98,6 +118,17 @@ All three are fixed in the app; the folders here are as the models left them.
    run 5 at the 120-round limit.
 3. With edits accepted automatically, deletes still waited for a click and moves could run before
    the file was written.
+
+### The same prompt in Claude Code: ArrestHawkes
+
+On 13 November I gave the same prompt to Claude Code (Anthropic's Claude Fable 5.2, then Opus
+5.5 when my quota for Fable ran out). That run was not hands-off: I sent 16 more messages over
+about a day, most of them about which cities' open data really links a crime to its arrest. It
+also downloaded and used the real data, which the runs here could not, since Python in Vulcan
+Veil has no network. The result, a paper with simulations and two applications (Chicago
+shootings, Seattle car prowls) and a tested package, is
+[ArrestHawkes](https://github.com/apwheele/ArrestHawkes). It shows where the project can get to
+with a stronger model and a person checking along the way.
 
 ### Earlier runs
 
@@ -115,7 +146,7 @@ of fixes). Only Muse finished inside the hour.
 ## What is in each folder
 
 - `project/`: the folder the model worked in, as it left it.
-- `chat.md` and `chat.pdf` (runs 5 to 9): the chat as the app exports it, with every Python run.
+- `chat.md` and `chat.pdf` (runs 5 to 10): the chat as the app exports it, with every Python run.
 - `chat.txt`: the chat window's text, with every tool step and reminder.
 - `rounds.txt`: one line per request: why it ended and what it asked the app to do.
 - `summary.json`: the counts, the final checklist, and the file list.

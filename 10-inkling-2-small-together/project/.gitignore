@@ -1,0 +1,10 @@
+__pycache__/
+*.egg-info/
+.venv/
+.quarto/
+paper_files/
+results/
+figures/
+!results/.gitkeep
+!figures/.gitkeep
+.DS_Store
